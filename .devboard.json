@@ -1,0 +1,13 @@
+{
+  "name": "yukdigitalz-connector-for-google-ai",
+  "category": "wp-plugin",
+  "commercialStatus": "free",
+  "customUrl": "",
+  "status": "ready",
+  "priority": "medium",
+  "testingStartedAt": null,
+  "tags": [],
+  "lastNote": "Lulus uji PCP 100% stable tag 2.0.0",
+  "nextStep": "Periksa perkembangan model dan kompatibilitasnya terhadap lingkungan WordPress",
+  "updatedAt": "2026-11-21T12:28:25.409Z"
+}

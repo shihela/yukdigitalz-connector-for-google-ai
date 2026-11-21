@@ -33,7 +33,6 @@ if ( ! empty( $yukdiconfo_model_filter ) ) {
 $yukdiconfo_total_logs  = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::get_logs_count( $yukdiconfo_filters );
 $yukdiconfo_total_pages = ceil( $yukdiconfo_total_logs / $yukdiconfo_per_page );
 $yukdiconfo_logs        = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::get_logs( $yukdiconfo_per_page, $yukdiconfo_offset, $yukdiconfo_filters );
-$yukdiconfo_stats       = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::get_stats();
 $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 ?>
 
@@ -49,12 +48,12 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 
 	<div class="yuk-ai-card-body">
 		<!-- Filter Bar -->
-		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="yuk-ai-input-with-button" style="margin-bottom: 20px; background: var(--yuk-slate-50); padding: 14px 18px; border-radius: 8px; border: 1px solid var(--yuk-slate-200);">
+		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="yuk-ai-input-with-button yuk-ai-filter-bar">
 			<input type="hidden" name="page" value="yukdiconfo">
 			<input type="hidden" name="tab" value="logs">
 			<?php wp_nonce_field( 'yukdiconfo_log_filter', 'log_filter_nonce' ); ?>
 
-			<div style="display: flex; align-items: center; gap: 8px;">
+			<div class="yuk-ai-filter-group">
 				<label for="filter-status"><strong><?php esc_html_e( 'Status:', 'yukdigitalz-connector-for-google-ai' ); ?></strong></label>
 				<select name="log_status" id="filter-status">
 					<option value=""><?php esc_html_e( 'All Statuses', 'yukdigitalz-connector-for-google-ai' ); ?></option>
@@ -64,12 +63,12 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 				</select>
 			</div>
 
-			<div style="display: flex; align-items: center; gap: 8px; margin-left: 15px;">
+			<div class="yuk-ai-filter-group">
 				<label for="filter-model"><strong><?php esc_html_e( 'Model:', 'yukdigitalz-connector-for-google-ai' ); ?></strong></label>
 				<select name="log_model" id="filter-model">
 					<option value=""><?php esc_html_e( 'All Models', 'yukdigitalz-connector-for-google-ai' ); ?></option>
 					<?php foreach ( $yukdiconfo_all_models as $yukdiconfo_m_id => $yukdiconfo_m_info ) : ?>
-						<?php $yukdiconfo_m_label = is_array( $yukdiconfo_m_info ) && isset( $yukdiconfo_m_info['name'] ) ? $yukdiconfo_m_info['name'] : ( is_string( $yukdiconfo_m_info ) ? $yukdiconfo_m_info : $yukdiconfo_m_id ); ?>
+						<?php $yukdiconfo_m_label = is_array( $yukdiconfo_m_info ) && isset( $yukdiconfo_m_info['name'] ) ? $yukdiconfo_m_info['name'] : $yukdiconfo_m_id; ?>
 						<option value="<?php echo esc_attr( $yukdiconfo_m_id ); ?>" <?php selected( $yukdiconfo_model_filter, $yukdiconfo_m_id ); ?>><?php echo esc_html( $yukdiconfo_m_label ); ?> (<?php echo esc_html( $yukdiconfo_m_id ); ?>)</option>
 					<?php endforeach; ?>
 				</select>
@@ -92,21 +91,26 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 				<table class="wp-list-table widefat fixed striped">
 					<thead>
 						<tr>
-							<th scope="col" style="width: 140px;"><?php esc_html_e( 'Time (Local)', 'yukdigitalz-connector-for-google-ai' ); ?></th>
+							<th scope="col" style="width: 135px;"><?php esc_html_e( 'Time (Local)', 'yukdigitalz-connector-for-google-ai' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Requested Model', 'yukdigitalz-connector-for-google-ai' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Resolved Model', 'yukdigitalz-connector-for-google-ai' ); ?></th>
-							<th scope="col" style="width: 90px;"><?php esc_html_e( 'Status', 'yukdigitalz-connector-for-google-ai' ); ?></th>
+							<th scope="col" style="width: 80px;"><?php esc_html_e( 'Status', 'yukdigitalz-connector-for-google-ai' ); ?></th>
 							<th scope="col" style="width: 100px;"><?php esc_html_e( 'Failover', 'yukdigitalz-connector-for-google-ai' ); ?></th>
 							<th scope="col" style="width: 90px;"><?php esc_html_e( 'Latency', 'yukdigitalz-connector-for-google-ai' ); ?></th>
-							<th scope="col" style="width: 90px;"><?php esc_html_e( 'Tokens', 'yukdigitalz-connector-for-google-ai' ); ?></th>
-							<th scope="col" style="width: 110px;"><?php esc_html_e( 'Source', 'yukdigitalz-connector-for-google-ai' ); ?></th>
+							<th scope="col" style="width: 135px;"><?php esc_html_e( 'Tokens (In/Think/Out)', 'yukdigitalz-connector-for-google-ai' ); ?></th>
+							<th scope="col" style="width: 120px;"><?php esc_html_e( 'Source', 'yukdigitalz-connector-for-google-ai' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
 						<?php foreach ( $yukdiconfo_logs as $yukdiconfo_row ) : ?>
 							<?php
-							$yukdiconfo_is_success  = ! empty( $yukdiconfo_row['is_success'] );
-							$yukdiconfo_status_code = isset( $yukdiconfo_row['status_code'] ) ? intval( $yukdiconfo_row['status_code'] ) : 200;
+							$yukdiconfo_is_success   = ! empty( $yukdiconfo_row['is_success'] );
+							$yukdiconfo_status_code  = isset( $yukdiconfo_row['status_code'] ) ? intval( $yukdiconfo_row['status_code'] ) : 200;
+							$yukdiconfo_prompt_tok   = isset( $yukdiconfo_row['prompt_tokens'] ) ? intval( $yukdiconfo_row['prompt_tokens'] ) : 0;
+							$yukdiconfo_thought_tok  = isset( $yukdiconfo_row['thoughts_tokens'] ) ? intval( $yukdiconfo_row['thoughts_tokens'] ) : 0;
+							$yukdiconfo_response_tok = isset( $yukdiconfo_row['response_tokens'] ) ? intval( $yukdiconfo_row['response_tokens'] ) : 0;
+							$yukdiconfo_total_tok    = $yukdiconfo_prompt_tok + $yukdiconfo_thought_tok + $yukdiconfo_response_tok;
+							$yukdiconfo_trail        = isset( $yukdiconfo_row['failover_trail'] ) && is_array( $yukdiconfo_row['failover_trail'] ) ? $yukdiconfo_row['failover_trail'] : array();
 							?>
 
 							<tr>
@@ -116,31 +120,56 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 									<strong><code><?php echo esc_html( $yukdiconfo_row['resolved_model'] ); ?></code></strong>
 								</td>
 								<td>
-									<span class="yuk-ai-badge-secure" style="<?php echo esc_attr( $yukdiconfo_is_success ? 'background:#ecfdf5; color:#065f46;' : 'background:#fef2f2; color:#991b1b;' ); ?>">
+									<span class="yuk-ai-badge-secure <?php echo esc_attr( $yukdiconfo_is_success ? 'yuk-ai-badge-ok' : 'yuk-ai-badge-err' ); ?>">
 										<?php echo esc_html( $yukdiconfo_status_code ); ?>
 									</span>
 								</td>
 								<td>
 									<?php if ( ! empty( $yukdiconfo_row['is_failover'] ) ) : ?>
-										<span class="yuk-ai-badge-secure" style="background:#fdf4ff; color:#86198f; border-color:#f5d0fe;">
+										<span class="yuk-ai-badge-secure yuk-ai-badge-failover">
 											<?php esc_html_e( 'YES', 'yukdigitalz-connector-for-google-ai' ); ?> (<?php echo esc_html( $yukdiconfo_row['failover_attempts'] ); ?>)
 										</span>
 									<?php else : ?>
-										<span style="color: var(--yuk-slate-400); font-size: 12px;"><?php esc_html_e( 'NO', 'yukdigitalz-connector-for-google-ai' ); ?></span>
+										<span class="yuk-ai-muted-text"><?php esc_html_e( 'NO', 'yukdigitalz-connector-for-google-ai' ); ?></span>
 									<?php endif; ?>
 								</td>
 								<td><code><?php echo esc_html( number_format_i18n( $yukdiconfo_row['latency_ms'] ) ); ?> ms</code></td>
 								<td>
-									<code><?php echo esc_html( number_format_i18n( intval( $yukdiconfo_row['prompt_tokens'] ) + intval( $yukdiconfo_row['response_tokens'] ) ) ); ?></code>
+									<code title="<?php echo esc_attr( sprintf( 'Prompt: %d | Thinking: %d | Output: %d', $yukdiconfo_prompt_tok, $yukdiconfo_thought_tok, $yukdiconfo_response_tok ) ); ?>">
+										<?php echo esc_html( number_format_i18n( $yukdiconfo_total_tok ) ); ?>
+									</code>
+									<?php if ( $yukdiconfo_thought_tok > 0 ) : ?>
+										<div class="yuk-ai-token-sub"><?php echo esc_html( sprintf( '%d / %d / %d', $yukdiconfo_prompt_tok, $yukdiconfo_thought_tok, $yukdiconfo_response_tok ) ); ?></div>
+									<?php endif; ?>
 								</td>
 								<td><code><?php echo esc_html( $yukdiconfo_row['client_source'] ); ?></code></td>
 							</tr>
-							<?php if ( ! empty( $yukdiconfo_row['error_message'] ) ) : ?>
+							<?php if ( ! empty( $yukdiconfo_row['error_message'] ) || ( ! empty( $yukdiconfo_row['is_failover'] ) && ! empty( $yukdiconfo_trail ) ) ) : ?>
 								<tr class="yuk-ai-error-detail-row">
 									<td colspan="8">
-										<div class="yuk-ai-notice-inline yuk-ai-notice-warning" style="margin: 4px 0;">
-											<strong><?php esc_html_e( 'Error Detail:', 'yukdigitalz-connector-for-google-ai' ); ?></strong> <?php echo esc_html( $yukdiconfo_row['error_message'] ); ?>
-										</div>
+										<?php if ( ! empty( $yukdiconfo_row['error_message'] ) ) : ?>
+											<div class="yuk-ai-notice-inline yuk-ai-notice-warning" style="margin: 4px 0;">
+												<strong><?php esc_html_e( 'Error Detail:', 'yukdigitalz-connector-for-google-ai' ); ?></strong> <?php echo esc_html( $yukdiconfo_row['error_message'] ); ?>
+											</div>
+										<?php endif; ?>
+										<?php if ( ! empty( $yukdiconfo_row['is_failover'] ) && ! empty( $yukdiconfo_trail ) ) : ?>
+											<details class="yuk-ai-failover-trail">
+												<summary><?php esc_html_e( 'Inspect Failover Execution Trail', 'yukdigitalz-connector-for-google-ai' ); ?> (<?php echo esc_html( count( $yukdiconfo_trail ) ); ?>)</summary>
+												<ol>
+													<?php foreach ( $yukdiconfo_trail as $yukdiconfo_step ) : ?>
+														<li>
+															<strong><code><?php echo esc_html( isset( $yukdiconfo_step['model'] ) ? $yukdiconfo_step['model'] : '' ); ?></code></strong>
+															— <?php echo esc_html( isset( $yukdiconfo_step['status'] ) ? $yukdiconfo_step['status'] : '' ); ?>
+															(HTTP <?php echo esc_html( isset( $yukdiconfo_step['status_code'] ) ? $yukdiconfo_step['status_code'] : 0 ); ?>,
+															<?php echo esc_html( isset( $yukdiconfo_step['latency_ms'] ) ? intval( $yukdiconfo_step['latency_ms'] ) : 0 ); ?> ms)
+															<?php if ( ! empty( $yukdiconfo_step['error'] ) ) : ?>
+																: <span><?php echo esc_html( $yukdiconfo_step['error'] ); ?></span>
+															<?php endif; ?>
+														</li>
+													<?php endforeach; ?>
+												</ol>
+											</details>
+										<?php endif; ?>
 									</td>
 								</tr>
 							<?php endif; ?>
@@ -173,7 +202,6 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 						);
 						echo wp_kses_post( $yukdiconfo_page_links );
 						?>
-
 					</div>
 				</div>
 			<?php endif; ?>

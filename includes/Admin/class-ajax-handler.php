@@ -53,9 +53,13 @@ class Ajax_Handler {
 		add_action( 'wp_ajax_yukdiconfo_test_key', array( $this, 'ajax_test_key' ) );
 		add_action( 'wp_ajax_yukdiconfo_fetch_models', array( $this, 'ajax_fetch_models' ) );
 		add_action( 'wp_ajax_yukdiconfo_clear_logs', array( $this, 'ajax_clear_logs' ) );
+		add_action( 'wp_ajax_yukdiconfo_reset_cooldowns', array( $this, 'ajax_reset_cooldowns' ) );
 		add_action( 'wp_ajax_yukdiconfo_playground_generate', array( $this, 'ajax_playground_generate' ) );
 	}
 
+	/**
+	 * Verify admin capability and AJAX nonce.
+	 */
 	private function verify_security() {
 		if ( ! Security::verify_admin( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Access denied: Insufficient permissions.', 'yukdigitalz-connector-for-google-ai' ) ), 403 );
@@ -68,6 +72,9 @@ class Ajax_Handler {
 		}
 	}
 
+	/**
+	 * Save plugin settings via AJAX.
+	 */
 	public function ajax_save_settings() {
 		check_ajax_referer( 'yukdiconfo_admin_nonce', 'nonce' );
 		$this->verify_security();
@@ -77,7 +84,7 @@ class Ajax_Handler {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		$form_type = isset( $_POST['form_type'] ) ? sanitize_key( wp_unslash( $_POST['form_type'] ) ) : '';
 
-		// 1. Google Gemini Key
+		// 1. Google Gemini Primary Key.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( isset( $_POST['gemini_api_key'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
@@ -89,7 +96,7 @@ class Ajax_Handler {
 			}
 		}
 
-		// Backup keys
+		// 2. Backup API keys.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( isset( $_POST['gemini_backup_keys'] ) && is_array( $_POST['gemini_backup_keys'] ) ) {
 			$existing_backups  = $settings->get( 'gemini_backup_keys', array() );
@@ -109,7 +116,7 @@ class Ajax_Handler {
 			$updated['gemini_backup_keys'] = $encrypted_backups;
 		}
 
-		// Model Settings
+		// 3. Model Selection.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( isset( $_POST['primary_model'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
@@ -121,7 +128,7 @@ class Ajax_Handler {
 			$updated['custom_model_id'] = sanitize_text_field( wp_unslash( $_POST['custom_model_id'] ) );
 		}
 
-		// Fallback Hierarchy
+		// 4. Fallback Hierarchy.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( isset( $_POST['fallback_models'] ) && is_array( $_POST['fallback_models'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
@@ -129,7 +136,7 @@ class Ajax_Handler {
 			$updated['fallback_models'] = array_values( array_unique( array_filter( $fallbacks ) ) );
 		}
 
-		// Switches (Only process if failover form submitted)
+		// 5. Failover & Privacy Switches (Only process when failover form is submitted).
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( 'failover' === $form_type || isset( $_POST['failover_submitted'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
@@ -145,11 +152,16 @@ class Ajax_Handler {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 			$updated['failover_on_timeout']            = ! empty( $_POST['failover_on_timeout'] );
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
-			$updated['enable_third_party_interceptor'] = isset( $_POST['enable_third_party_interceptor'] ) ? ! empty( $_POST['enable_third_party_interceptor'] ) : $settings->get( 'enable_third_party_interceptor', true );
+			$updated['enable_third_party_interceptor'] = ! empty( $_POST['enable_third_party_interceptor'] );
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
-			$updated['enable_circuit_breaker']         = isset( $_POST['enable_circuit_breaker'] ) ? ! empty( $_POST['enable_circuit_breaker'] ) : $settings->get( 'enable_circuit_breaker', true );
+			$updated['enable_circuit_breaker']         = ! empty( $_POST['enable_circuit_breaker'] );
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
+			$updated['enable_telemetry']               = ! empty( $_POST['enable_telemetry'] );
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
+			$updated['log_prompt_previews']            = ! empty( $_POST['log_prompt_previews'] );
 		}
 
+		// 6. Performance & Retry Tuning.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( isset( $_POST['cooldown_duration_sec'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
@@ -171,7 +183,15 @@ class Ajax_Handler {
 			$updated['request_timeout_sec'] = max( 5, min( 120, intval( wp_unslash( $_POST['request_timeout_sec'] ) ) ) );
 		}
 
-		// Generation parameters
+		// 7. Generation & Reasoning Parameters.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
+		if ( isset( $_POST['thinking_level'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
+			$level = sanitize_key( wp_unslash( $_POST['thinking_level'] ) );
+			if ( in_array( $level, array( 'default', 'low', 'medium', 'high', 'xhigh' ), true ) ) {
+				$updated['thinking_level'] = $level;
+			}
+		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( isset( $_POST['default_temperature'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
@@ -185,7 +205,7 @@ class Ajax_Handler {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( isset( $_POST['default_max_tokens'] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
-			$updated['default_max_tokens'] = max( 128, min( 32768, intval( wp_unslash( $_POST['default_max_tokens'] ) ) ) );
+			$updated['default_max_tokens'] = max( 128, min( 65536, intval( wp_unslash( $_POST['default_max_tokens'] ) ) ) );
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		if ( isset( $_POST['system_instruction'] ) ) {
@@ -198,11 +218,14 @@ class Ajax_Handler {
 		wp_send_json_success(
 			array(
 				'message'  => __( 'Gemini AI settings saved successfully.', 'yukdigitalz-connector-for-google-ai' ),
-				'settings' => $settings->get_all(),
+				'settings' => $settings->get_safe_settings(),
 			)
 		);
 	}
 
+	/**
+	 * Test Google Gemini API Key connectivity.
+	 */
 	public function ajax_test_key() {
 		check_ajax_referer( 'yukdiconfo_admin_nonce', 'nonce' );
 		$this->verify_security();
@@ -220,8 +243,7 @@ class Ajax_Handler {
 			wp_send_json_error( array( 'message' => __( 'Please enter a valid Google AI Studio API key before testing.', 'yukdigitalz-connector-for-google-ai' ) ) );
 		}
 
-		$start_time = microtime( true );
-		$provider   = Provider_Factory::get_provider( $provider_name );
+		$provider = Provider_Factory::get( $provider_name );
 
 		if ( ! $provider ) {
 			wp_send_json_error( array( 'message' => __( 'Unsupported AI provider.', 'yukdigitalz-connector-for-google-ai' ) ) );
@@ -229,14 +251,16 @@ class Ajax_Handler {
 
 		$test_model = Settings::get_instance()->get_effective_model();
 		$options    = array(
-			'api_key'       => $api_key,
-			'model'         => $test_model,
-			'max_tokens'    => 20,
-			'client_source' => 'admin_key_test',
+			'api_key'        => $api_key,
+			'max_tokens'     => 128,
+			'thinking_level' => 'low',
+			'timeout'        => 20,
+			'client_source'  => 'admin_key_test',
 		);
 
-		$result  = $provider->generate_text( 'Respond with "OK" to verify connectivity.', $options );
-		$latency = round( ( microtime( true ) - $start_time ) * 1000 );
+		$start_time = microtime( true );
+		$result     = $provider->generate( 'Respond with "OK" to verify connectivity.', $test_model, $options );
+		$latency    = (int) round( ( microtime( true ) - $start_time ) * 1000 );
 
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error(
@@ -253,13 +277,21 @@ class Ajax_Handler {
 
 		wp_send_json_success(
 			array(
-				'message'    => __( 'Connection test successful! Google Gemini API is online and healthy.', 'yukdigitalz-connector-for-google-ai' ),
+				'message'    => sprintf(
+					/* translators: 1: model ID, 2: latency in milliseconds */
+					__( 'Connection test successful! Model %1$s responded in %2$d ms.', 'yukdigitalz-connector-for-google-ai' ),
+					isset( $result['model'] ) ? $result['model'] : $test_model,
+					$latency
+				),
 				'latency'    => $latency,
-				'model_used' => $test_model,
+				'model_used' => isset( $result['model'] ) ? $result['model'] : $test_model,
 			)
 		);
 	}
 
+	/**
+	 * Fetch live available models from Google AI Studio API.
+	 */
 	public function ajax_fetch_models() {
 		check_ajax_referer( 'yukdiconfo_admin_nonce', 'nonce' );
 		$this->verify_security();
@@ -277,7 +309,7 @@ class Ajax_Handler {
 			wp_send_json_error( array( 'message' => __( 'Primary API Key is required to fetch dynamic models from Google AI Studio.', 'yukdigitalz-connector-for-google-ai' ) ) );
 		}
 
-		$provider = Provider_Factory::get_provider( $provider_name );
+		$provider = Provider_Factory::get( $provider_name );
 		if ( ! $provider ) {
 			wp_send_json_error( array( 'message' => __( 'Unsupported AI provider.', 'yukdigitalz-connector-for-google-ai' ) ) );
 		}
@@ -307,6 +339,9 @@ class Ajax_Handler {
 		);
 	}
 
+	/**
+	 * Clear telemetry audit logs.
+	 */
 	public function ajax_clear_logs() {
 		check_ajax_referer( 'yukdiconfo_admin_nonce', 'nonce' );
 		$this->verify_security();
@@ -318,12 +353,38 @@ class Ajax_Handler {
 		}
 	}
 
+	/**
+	 * Reset all active Circuit Breaker cooldowns.
+	 */
+	public function ajax_reset_cooldowns() {
+		check_ajax_referer( 'yukdiconfo_admin_nonce', 'nonce' );
+		$this->verify_security();
+
+		$cleared = Settings::clear_all_cooldowns();
+
+		wp_send_json_success(
+			array(
+				'message' => sprintf(
+					/* translators: %d: number of cooldowns cleared */
+					__( 'Circuit breaker cooldowns reset (%d entries cleared).', 'yukdigitalz-connector-for-google-ai' ),
+					$cleared
+				),
+				'cleared' => $cleared,
+			)
+		);
+	}
+
+	/**
+	 * Run Live Connection Playground prompt through Failover Router.
+	 */
 	public function ajax_playground_generate() {
 		check_ajax_referer( 'yukdiconfo_admin_nonce', 'nonce' );
 		$this->verify_security();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 		$prompt = isset( $_POST['prompt'] ) ? sanitize_textarea_field( wp_unslash( $_POST['prompt'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
+		$thinking_level = isset( $_POST['thinking_level'] ) ? sanitize_key( wp_unslash( $_POST['thinking_level'] ) ) : '';
 
 		if ( empty( $prompt ) ) {
 			wp_send_json_error( array( 'message' => __( 'Please enter a test prompt for the Gemini Playground.', 'yukdigitalz-connector-for-google-ai' ) ) );
@@ -332,6 +393,9 @@ class Ajax_Handler {
 		$options = array(
 			'client_source' => 'live_playground',
 		);
+		if ( in_array( $thinking_level, array( 'default', 'low', 'medium', 'high', 'xhigh' ), true ) ) {
+			$options['thinking_level'] = $thinking_level;
+		}
 
 		$result = Failover_Router::execute( $prompt, $options );
 
@@ -344,6 +408,7 @@ class Ajax_Handler {
 		wp_send_json_success(
 			array(
 				'text'              => isset( $result['text'] ) ? $result['text'] : '',
+				'thoughts'          => isset( $result['thoughts'] ) ? $result['thoughts'] : '',
 				'resolved_model'    => isset( $result['resolved_model'] ) ? $result['resolved_model'] : '',
 				'resolved_provider' => isset( $result['resolved_provider'] ) ? $result['resolved_provider'] : 'gemini',
 				'is_failover'       => ! empty( $result['is_failover'] ),

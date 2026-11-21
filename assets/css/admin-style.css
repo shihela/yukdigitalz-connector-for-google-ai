@@ -864,3 +864,153 @@ input:checked + .yuk-ai-slider:before {
 	color: inherit;
 	padding: 0;
 }
+
+
+/* ==========================================================================
+   v2.0.0 Enterprise Upgrades: Model Groups, Thinking Badges, Cooldowns & Trail
+   ========================================================================== */
+
+.yuk-ai-pill-thinking {
+	background: rgba(139, 92, 246, 0.25);
+	color: #ddd6fe;
+	border-color: rgba(139, 92, 246, 0.45);
+}
+
+.yuk-ai-model-group-heading {
+	font-size: 13px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.6px;
+	color: var(--yuk-slate-600);
+	margin: 22px 0 10px 0;
+	padding-bottom: 6px;
+	border-bottom: 1px solid var(--yuk-slate-200);
+}
+
+.yuk-ai-model-card-body {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin-top: 6px;
+}
+
+.yuk-ai-model-card-body input[type="radio"] {
+	margin-top: 3px;
+}
+
+.yuk-ai-model-card-deprecated {
+	opacity: 0.72;
+	border-style: dashed;
+}
+
+.yuk-ai-model-pill-warn {
+	background: var(--yuk-warning-bg);
+	color: #92400e;
+}
+
+.yuk-ai-thinking-badge {
+	font-size: 10px;
+	font-weight: 700;
+	background: #f3e8ff;
+	color: #6b21a8;
+	padding: 2px 7px;
+	border-radius: 10px;
+}
+
+.yuk-ai-cooldown-list {
+	margin: 6px 0 0 18px;
+	padding: 0;
+	list-style: disc;
+	font-size: 12px;
+}
+
+.yuk-ai-playground-result-box {
+	margin-top: 20px;
+	flex-direction: column;
+}
+
+.yuk-ai-playground-result-header {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	align-items: center;
+	border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+	padding-bottom: 8px;
+	margin-bottom: 10px;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.yuk-ai-playground-result-text {
+	line-height: 1.6;
+	font-size: 13px;
+	white-space: pre-wrap;
+}
+
+.yuk-ai-filter-bar {
+	margin-bottom: 20px;
+	background: var(--yuk-slate-50);
+	padding: 14px 18px;
+	border-radius: 8px;
+	border: 1px solid var(--yuk-slate-200);
+	gap: 14px;
+}
+
+.yuk-ai-filter-group {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.yuk-ai-badge-ok {
+	background: #ecfdf5;
+	color: #065f46;
+	border-color: #a7f3d0;
+}
+
+.yuk-ai-badge-err {
+	background: #fef2f2;
+	color: #991b1b;
+	border-color: #fecaca;
+}
+
+.yuk-ai-badge-failover {
+	background: #fdf4ff;
+	color: #86198f;
+	border-color: #f5d0fe;
+}
+
+.yuk-ai-muted-text {
+	color: var(--yuk-slate-400);
+	font-size: 12px;
+}
+
+.yuk-ai-token-sub {
+	font-size: 11px;
+	color: var(--yuk-slate-500);
+	margin-top: 2px;
+}
+
+.yuk-ai-failover-trail {
+	margin: 6px 0;
+	padding: 8px 12px;
+	background: var(--yuk-slate-50);
+	border: 1px solid var(--yuk-slate-200);
+	border-radius: 6px;
+	font-size: 12px;
+}
+
+.yuk-ai-failover-trail summary {
+	cursor: pointer;
+	font-weight: 600;
+	color: var(--yuk-slate-700);
+}
+
+.yuk-ai-failover-trail ol {
+	margin: 8px 0 0 18px;
+	padding: 0;
+}
+
+.yuk-ai-failover-trail li {
+	margin-bottom: 4px;
+}

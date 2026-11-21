@@ -1,7 +1,8 @@
 /**
- * YukDigitalz Connector for Google AI Admin Scripts
+ * YukDigitalz Connector for Google AI Admin Scripts (v2.0.0)
  * Interactive AJAX controls, password mask toggler, dynamic Gemini model fetcher,
- * sortable fallbacks, XSS safe DOM rendering, & key rotation handlers.
+ * sortable fallbacks, circuit breaker cooldown reset, thinking level playground,
+ * XSS-safe DOM rendering, & key rotation handlers.
  */
 
 (function ($) {
@@ -206,7 +207,7 @@
 			if ($firstSelect.length) {
 				optionsHtml = $firstSelect.html();
 			} else {
-				optionsHtml = '<option value="gemini-2.5-flash">Gemini 2.5 Flash (gemini-2.5-flash)</option><option value="gemini-3.7-flash">Gemini 3.7 Flash (gemini-3.7-flash)</option>';
+				optionsHtml = '<option value="gemini-4-argon">Gemini 4 Argon (gemini-4-argon)</option><option value="gemini-3.8-flash">Gemini 3.8 Flash (gemini-3.8-flash)</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)</option>';
 			}
 
 			const rowHtml = `
@@ -271,7 +272,41 @@
 			});
 		});
 
-		// 9. Clear Telemetry Audit Logs (#yuk-ai-btn-clear-logs)
+		// 9. Reset Active Circuit Breaker Cooldowns (#yuk-ai-btn-reset-cooldowns)
+		$(document).on('click', '#yuk-ai-btn-reset-cooldowns', function (e) {
+			e.preventDefault();
+			if (!confirm(data.strings ? data.strings.confirmResetCooldowns : 'Reset all active cooldowns?')) {
+				return;
+			}
+
+			const $btn = $(this);
+			$btn.prop('disabled', true);
+
+			$.ajax({
+				url: data.ajaxUrl,
+				type: 'POST',
+				dataType: 'json',
+				data: {
+					action: 'yukdiconfo_reset_cooldowns',
+					nonce: data.nonce,
+				},
+				success: function (res) {
+					if (res.success) {
+						showToast(res.data.message || (data.strings ? data.strings.cooldownsReset : 'Cooldowns reset!'));
+						setTimeout(function () { window.location.reload(); }, 800);
+					} else {
+						showToast(res.data.message || 'Failed to reset cooldowns', true);
+						$btn.prop('disabled', false);
+					}
+				},
+				error: function () {
+					showToast('Failed to reset cooldowns.', true);
+					$btn.prop('disabled', false);
+				}
+			});
+		});
+
+		// 10. Clear Telemetry Audit Logs (#yuk-ai-btn-clear-logs)
 		$(document).on('click', '#yuk-ai-btn-clear-logs', function (e) {
 			e.preventDefault();
 			if (!confirm(data.strings ? data.strings.confirmClear : 'Clear all telemetry logs?')) {
@@ -305,13 +340,15 @@
 			});
 		});
 
-		// 10. Live Connection Playground Runner (#yuk-ai-btn-quick-test)
+		// 11. Live Connection Playground Runner (#yuk-ai-btn-quick-test)
 		$(document).on('click', '#yuk-ai-btn-quick-test', function (e) {
 			e.preventDefault();
 			const $btn = $(this);
 			const prompt = $('#yuk-ai-playground-prompt').val() || '';
+			const thinkingLevel = $('#yuk-ai-playground-thinking').val() || 'default';
 			const $resultBox = $('#yuk-ai-playground-result');
 			const $modelBadge = $('#yuk-ai-res-model-badge');
+			const $tokensBadge = $('#yuk-ai-res-tokens-badge');
 			const $latencyBadge = $('#yuk-ai-res-latency-badge');
 			const $resText = $('#yuk-ai-res-text');
 			const $spinner = $('#yuk-ai-playground-spinner');
@@ -332,13 +369,21 @@
 					action: 'yukdiconfo_playground_generate',
 					nonce: data.nonce,
 					prompt: prompt,
+					thinking_level: thinkingLevel,
 				},
 				success: function (res) {
 					$btn.prop('disabled', false);
 					$spinner.removeClass('is-active');
 					if (res.success) {
-						$modelBadge.text('Model: ' + (res.data.resolved_model || 'gemini-3.7-flash'));
+						$modelBadge.text('Model: ' + (res.data.resolved_model || 'gemini-4-hydrogen'));
 						$latencyBadge.text((res.data.total_latency_ms || 0) + ' ms');
+
+						if (res.data.usage && $tokensBadge.length) {
+							const u = res.data.usage;
+							const tokSummary = (u.total_tokens || 0) + ' tok' + (u.thoughts_tokens ? ' (' + u.thoughts_tokens + ' think)' : '');
+							$tokensBadge.text(tokSummary);
+						}
+
 						$resText.text(res.data.text || '(No text returned)');
 						$resultBox.fadeIn();
 						showToast('Gemini Response Received!');

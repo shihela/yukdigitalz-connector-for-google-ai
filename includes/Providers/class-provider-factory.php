@@ -37,6 +37,9 @@ class Provider_Factory {
 
 		/**
 		 * Filter to register custom external providers.
+		 *
+		 * @param Provider_Interface $instance    Provider instance.
+		 * @param string             $provider_id Provider slug.
 		 */
 		$instance = apply_filters( 'yukdiconfo_provider_instance', $instance, $provider_id );
 
@@ -49,10 +52,20 @@ class Provider_Factory {
 	}
 
 	/**
+	 * Alias for self::get() for backward compatibility.
+	 *
+	 * @param string $provider_id Default 'gemini'.
+	 * @return Provider_Interface|null
+	 */
+	public static function get_provider( $provider_id = 'gemini' ) {
+		return self::get( $provider_id );
+	}
+
+	/**
 	 * Automatically determine provider from model string.
 	 *
-	 * @param string $model
-	 * @return string Provider ID
+	 * @param string $model Model ID.
+	 * @return string Provider ID.
 	 */
 	public static function resolve_provider_for_model( $model ) {
 		return 'gemini';
@@ -67,7 +80,7 @@ class Provider_Factory {
 		$providers = array(
 			'gemini' => array(
 				'name'        => 'Google Gemini',
-				'description' => 'Google Gemini 3.7 / 3.6 / 3.5 / 2.5 series with ultra-low latency & deep reasoning',
+				'description' => 'Google Gemini 4 (Hydrogen, Argon, Neon, Carbon) & Gemini 3 (3.8 Flash, 3.5 Flash-Lite) with 1M context and Thinking Levels.',
 				'active'      => true,
 			),
 		);

@@ -9,7 +9,6 @@ use WP_Error;
 use YukDigitalz\AIConnectorGoogle\Engine\Failover_Router;
 use YukDigitalz\AIConnectorGoogle\Settings;
 use YukDigitalz\AIConnectorGoogle\Telemetry_Logger;
-use YukDigitalz\AIConnectorGoogle\Providers\Provider_Factory;
 
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Class Rest_Controller
  *
- * Exposes REST API endpoints for YukDigitalz Connector for Google AI.
+ * Exposes REST API endpoints under the official `yukdiconfo/v1` namespace.
  */
 class Rest_Controller extends WP_REST_Controller {
 
@@ -34,79 +33,104 @@ class Rest_Controller extends WP_REST_Controller {
 	 * Register REST routes.
 	 */
 	public function register_routes() {
-		$namespaces = array( $this->namespace, 'yukdigitalz-ai-google/v1', 'yuk-ai/v1' );
-
-		foreach ( $namespaces as $ns ) {
-			// POST /generate
-			register_rest_route(
-				$ns,
-				'/generate',
+		// POST /wp-json/yukdiconfo/v1/generate
+		register_rest_route(
+			$this->namespace,
+			'/generate',
+			array(
 				array(
-					array(
-						'methods'             => WP_REST_Server::CREATABLE,
-						'callback'            => array( $this, 'handle_generate' ),
-						'permission_callback' => array( $this, 'permissions_check' ),
-						'args'                => array(
-							'prompt' => array(
-								'required'          => true,
-								'type'              => 'string',
-								'sanitize_callback' => 'sanitize_textarea_field',
-							),
-							'model' => array(
-								'required'          => false,
-								'type'              => 'string',
-								'sanitize_callback' => 'sanitize_text_field',
-							),
-							'temperature' => array(
-								'required'          => false,
-								'type'              => 'number',
-							),
-							'max_tokens' => array(
-								'required'          => false,
-								'type'              => 'integer',
-							),
-							'system_instruction' => array(
-								'required'          => false,
-								'type'              => 'string',
-								'sanitize_callback' => 'sanitize_textarea_field',
-							),
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'handle_generate' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+					'args'                => array(
+						'prompt'             => array(
+							'required'          => true,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_textarea_field',
+						),
+						'model'              => array(
+							'required'          => false,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_text_field',
+						),
+						'temperature'        => array(
+							'required' => false,
+							'type'     => 'number',
+							'minimum'  => 0.0,
+							'maximum'  => 2.0,
+						),
+						'top_p'              => array(
+							'required' => false,
+							'type'     => 'number',
+							'minimum'  => 0.0,
+							'maximum'  => 1.0,
+						),
+						'max_tokens'         => array(
+							'required' => false,
+							'type'     => 'integer',
+							'minimum'  => 1,
+							'maximum'  => 65536,
+						),
+						'thinking_level'     => array(
+							'required'          => false,
+							'type'              => 'string',
+							'enum'              => array( 'default', 'low', 'medium', 'high', 'xhigh' ),
+							'sanitize_callback' => 'sanitize_key',
+						),
+						'system_instruction' => array(
+							'required'          => false,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_textarea_field',
+						),
+						'response_mime_type' => array(
+							'required'          => false,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_text_field',
+						),
+						'response_schema'    => array(
+							'required' => false,
+							'type'     => 'object',
+						),
+						'tools'              => array(
+							'required' => false,
+							'type'     => 'array',
 						),
 					),
-				)
-			);
+				),
+			)
+		);
 
-			// GET /models
-			register_rest_route(
-				$ns,
-				'/models',
+		// GET /wp-json/yukdiconfo/v1/models
+		register_rest_route(
+			$this->namespace,
+			'/models',
+			array(
 				array(
-					array(
-						'methods'             => WP_REST_Server::READABLE,
-						'callback'            => array( $this, 'handle_get_models' ),
-						'permission_callback' => array( $this, 'permissions_check' ),
-					),
-				)
-			);
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'handle_get_models' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+				),
+			)
+		);
 
-			// GET /status
-			register_rest_route(
-				$ns,
-				'/status',
+		// GET /wp-json/yukdiconfo/v1/status
+		register_rest_route(
+			$this->namespace,
+			'/status',
+			array(
 				array(
-					array(
-						'methods'             => WP_REST_Server::READABLE,
-						'callback'            => array( $this, 'handle_get_status' ),
-						'permission_callback' => array( $this, 'permissions_check' ),
-					),
-				)
-			);
-		}
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'handle_get_status' ),
+					'permission_callback' => array( $this, 'permissions_check' ),
+				),
+			)
+		);
 	}
 
 	/**
 	 * Permission check: User must be logged in and have manage_options or edit_posts capability.
 	 *
-	 * @param WP_REST_Request $request
+	 * @param WP_REST_Request $request Incoming REST request.
 	 * @return bool|WP_Error
 	 */
 	public function permissions_check( $request ) {
@@ -137,7 +161,7 @@ class Rest_Controller extends WP_REST_Controller {
 	/**
 	 * Standard WP_REST_Controller permissions check for GET requests.
 	 *
-	 * @param WP_REST_Request $request
+	 * @param WP_REST_Request $request Incoming REST request.
 	 * @return bool|WP_Error
 	 */
 	public function get_items_permissions_check( $request ) {
@@ -147,7 +171,7 @@ class Rest_Controller extends WP_REST_Controller {
 	/**
 	 * Standard WP_REST_Controller permissions check for POST requests.
 	 *
-	 * @param WP_REST_Request $request
+	 * @param WP_REST_Request $request Incoming REST request.
 	 * @return bool|WP_Error
 	 */
 	public function create_item_permissions_check( $request ) {
@@ -157,11 +181,11 @@ class Rest_Controller extends WP_REST_Controller {
 	/**
 	 * Handle generation request.
 	 *
-	 * @param WP_REST_Request $request
+	 * @param WP_REST_Request $request Incoming REST request.
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function handle_generate( $request ) {
-		$prompt = $request->get_param( 'prompt' );
+		$prompt  = $request->get_param( 'prompt' );
 		$options = array(
 			'client_source' => 'rest_api',
 		);
@@ -172,20 +196,35 @@ class Rest_Controller extends WP_REST_Controller {
 		if ( $request->has_param( 'temperature' ) ) {
 			$options['temperature'] = floatval( $request->get_param( 'temperature' ) );
 		}
+		if ( $request->has_param( 'top_p' ) ) {
+			$options['top_p'] = floatval( $request->get_param( 'top_p' ) );
+		}
 		if ( $request->has_param( 'max_tokens' ) ) {
 			$options['max_tokens'] = intval( $request->get_param( 'max_tokens' ) );
 		}
+		if ( $request->has_param( 'thinking_level' ) ) {
+			$options['thinking_level'] = sanitize_key( $request->get_param( 'thinking_level' ) );
+		}
 		if ( $request->has_param( 'system_instruction' ) ) {
 			$options['system_instruction'] = $request->get_param( 'system_instruction' );
+		}
+		if ( $request->has_param( 'response_mime_type' ) ) {
+			$options['response_mime_type'] = $request->get_param( 'response_mime_type' );
+		}
+		if ( $request->has_param( 'response_schema' ) && is_array( $request->get_param( 'response_schema' ) ) ) {
+			$options['response_schema'] = $request->get_param( 'response_schema' );
+		}
+		if ( $request->has_param( 'tools' ) && is_array( $request->get_param( 'tools' ) ) ) {
+			$options['tools'] = $request->get_param( 'tools' );
 		}
 
 		$result = Failover_Router::execute( $prompt, $options );
 
 		if ( is_wp_error( $result ) ) {
 			$status_code = 500;
-			$data = $result->get_error_data();
+			$data        = $result->get_error_data();
 			if ( is_array( $data ) && isset( $data['status_code'] ) && $data['status_code'] > 0 ) {
-				$status_code = $data['status_code'];
+				$status_code = intval( $data['status_code'] );
 			}
 
 			return new WP_Error(
@@ -201,7 +240,7 @@ class Rest_Controller extends WP_REST_Controller {
 	/**
 	 * Handle retrieving available models.
 	 *
-	 * @param WP_REST_Request $request
+	 * @param WP_REST_Request $request Incoming REST request.
 	 * @return WP_REST_Response
 	 */
 	public function handle_get_models( $request ) {
@@ -220,20 +259,24 @@ class Rest_Controller extends WP_REST_Controller {
 	/**
 	 * Handle retrieving system status & stats.
 	 *
-	 * @param WP_REST_Request $request
+	 * @param WP_REST_Request $request Incoming REST request.
 	 * @return WP_REST_Response
 	 */
 	public function handle_get_status( $request ) {
-		$stats = Telemetry_Logger::get_stats();
-		$settings = Settings::get_instance();
+		$stats     = Telemetry_Logger::get_stats();
+		$settings  = Settings::get_instance();
+		$cooldowns = Settings::get_active_cooldowns();
 
 		return new WP_REST_Response(
 			array(
-				'status'       => 'operational',
-				'active_model' => $settings->get_effective_model(),
-				'has_key'      => ! empty( $settings->get_gemini_api_key() ),
-				'key_source'   => $settings->is_api_key_hardcoded() ? 'wp-config.php' : 'database',
-				'stats'        => $stats,
+				'status'           => 'operational',
+				'version'          => YUKDICONFO_VERSION,
+				'active_model'     => $settings->get_effective_model(),
+				'thinking_level'   => $settings->get( 'thinking_level', 'default' ),
+				'has_key'          => ! empty( $settings->get_gemini_api_key() ),
+				'key_source'       => $settings->get_key_source(),
+				'active_cooldowns' => count( $cooldowns ),
+				'stats'            => $stats,
 			),
 			200
 		);

@@ -2,12 +2,10 @@
 /**
  * Plugin Name:       YukDigitalz Connector for Google AI
  * Plugin URI:        https://yukdigitalz.com/yukdigitalz-connector-for-google-ai
- * Description:       Dedicated Google AI Studio & Gemini API connector for WordPress: Switch Gemini models dynamically, prevent 503/429 high demand errors with auto-failover, rotate API keys, and track detailed usage analytics cleanly.
- * Version:           1.0.0
+ * Description:       Enterprise Google AI Studio & Gemini API connector for WordPress: Native Gemini 4 & Gemini 3 support with Thinking Levels, 503/429 auto-failover, multi-key rotation, circuit breaker cooldowns, and usage telemetry.
+ * Version:           2.0.0
  * Requires at least: 5.8
- * Tested up to:      7.0
  * Requires PHP:      7.4
-
  * Author:            shihela
  * Author URI:        https://yukdigitalz.com
  * License:           GPL v2 or later
@@ -22,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define Plugin Constants.
-define( 'YUKDICONFO_VERSION', '1.0.0' );
+define( 'YUKDICONFO_VERSION', '2.0.0' );
 define( 'YUKDICONFO_PLUGIN_FILE', __FILE__ );
 define( 'YUKDICONFO_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'YUKDICONFO_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -69,7 +67,21 @@ final class Yukdiconfo_Plugin {
 	 * Constructor.
 	 */
 	private function __construct() {
+		$this->maybe_upgrade();
 		$this->init_hooks();
+	}
+
+	/**
+	 * Run idempotent database and settings migrations on plugin updates.
+	 */
+	private function maybe_upgrade() {
+		$installed_version = get_option( 'yukdiconfo_db_version', '0.0.0' );
+		if ( version_compare( $installed_version, YUKDICONFO_VERSION, '<' ) ) {
+			\YukDigitalz\AIConnectorGoogle\Telemetry_Logger::create_table();
+			$settings = \YukDigitalz\AIConnectorGoogle\Settings::get_instance();
+			$settings->migrate_retired_models();
+			update_option( 'yukdiconfo_db_version', YUKDICONFO_VERSION );
+		}
 	}
 
 	/**
@@ -87,9 +99,6 @@ final class Yukdiconfo_Plugin {
 			\YukDigitalz\AIConnectorGoogle\Admin\Admin_Menu::get_instance();
 			\YukDigitalz\AIConnectorGoogle\Admin\Ajax_Handler::get_instance();
 		}
-
-		// Load plugin textdomain for translations.
-		add_action( 'init', array( $this, 'load_textdomain' ) );
 	}
 
 	/**
@@ -101,28 +110,17 @@ final class Yukdiconfo_Plugin {
 	}
 
 	/**
-	 * Load translation textdomain.
-	 */
-	public function load_textdomain() {
-		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound
-		load_plugin_textdomain(
-			'yukdigitalz-connector-for-google-ai',
-			false,
-			dirname( plugin_basename( __FILE__ ) ) . '/languages'
-		);
-	}
-
-
-	/**
 	 * Activation hook callback.
 	 */
 	public static function activate() {
 		// Set default settings if not already present.
 		$settings = \YukDigitalz\AIConnectorGoogle\Settings::get_instance();
 		$settings->ensure_defaults();
+		$settings->migrate_retired_models();
 
-		// Create database table for telemetry logs.
+		// Create or upgrade database table for telemetry logs.
 		\YukDigitalz\AIConnectorGoogle\Telemetry_Logger::create_table();
+		update_option( 'yukdiconfo_db_version', YUKDICONFO_VERSION );
 
 		// Flush rewrite rules for REST endpoints if needed.
 		flush_rewrite_rules();
@@ -132,7 +130,8 @@ final class Yukdiconfo_Plugin {
 	 * Deactivation hook callback.
 	 */
 	public static function deactivate() {
-		// Clean up any transient or scheduled tasks.
+		// Clear active circuit breaker cooldown transients.
+		\YukDigitalz\AIConnectorGoogle\Settings::clear_all_cooldowns();
 		flush_rewrite_rules();
 	}
 }
@@ -143,4 +142,3 @@ register_deactivation_hook( __FILE__, array( 'Yukdiconfo_Plugin', 'deactivate' )
 
 // Run plugin.
 add_action( 'plugins_loaded', array( 'Yukdiconfo_Plugin', 'get_instance' ) );
-

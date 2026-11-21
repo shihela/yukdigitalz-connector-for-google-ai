@@ -1,34 +1,32 @@
 === YukDigitalz Connector for Google AI ===
 Contributors: shihela
-Tags: gemini, google ai, ai connector, gemini 3.7, failover
+Tags: gemini, google ai, gemini 4, ai connector, failover
 Requires at least: 5.8
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Google AI Studio & Gemini API connector for WordPress with dynamic model switching, 503/429 auto-failover, multi-key rotation, and usage telemetry.
+Enterprise Google AI Studio & Gemini 4/3 API connector for WordPress with Thinking Levels, 503/429 auto-failover, multi-key rotation, and telemetry.
 
 
 == Description ==
 
-Solves the primary challenges faced by Google Gemini API users on WordPress: **Error 503 (Service Unavailable - Capacity / High Demand)** and **Error 429 (Rate Limit / Quota Exceeded)**.
+Solves the primary challenges faced by Google Gemini API users on WordPress: **Error 503 (Service Unavailable - Capacity / High Demand)**, **Error 429 (Rate Limit / Quota Exceeded)**, and **Error 404 (Retired Model Endpoints)**.
 
-As a **pure, non-intrusive provider connector & failover engine**, **YukDigitalz Connector for Google AI** extends Google AI Studio and Gemini models into WordPress and integrates seamlessly with the **WordPress Core AI Client framework** (`wp_ai_providers`, `wp_ai_client_generate`, `wp_ai_client_default_model`). It works alongside WordPress Connectors and 3rd-party BYOK AI plugins without taking over database options, altering prompts, or blocking API keys. When Google AI Studio experiences server capacity issues or rate limit limits, the engine intelligently performs retries with exponential backoff, rotates secondary API keys, and seamlessly routes requests to designated fallback models (such as Gemini 3.7 Flash, Gemini 2.5 Flash, Gemini 2.0 Flash, Gemini 1.5 Flash, Gemini 1.5 Pro, or custom fine-tuned model IDs).
+As a **pure, non-intrusive provider connector & failover engine**, **YukDigitalz Connector for Google AI** brings the full **Gemini 4** (`gemini-4-hydrogen`, `gemini-4-argon`, `gemini-4-neon`, `gemini-4-carbon`) and **Gemini 3** (`gemini-3.8-flash`, `gemini-3.5-flash-lite`) lineup into WordPress and integrates seamlessly with the **WordPress Core AI Client framework** (`wp_ai_providers`, `wp_ai_client_generate`, `wp_ai_client_default_model`). It works alongside WordPress Connectors and 3rd-party BYOK AI plugins without taking over database options, altering prompts, or blocking API keys.
 
 ### Key Features:
+* **Native Gemini 4 & Gemini 3 Architecture**: Built-in support for `gemini-4-hydrogen`, `gemini-4-argon`, `gemini-4-neon`, `gemini-4-carbon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, plus live model syncing from Google AI Studio and custom fine-tuned model IDs.
+* **Configurable Thinking Levels (`thinkingConfig.thinkingLevel`)**: Control internal reasoning depth (`default`, `low`, `medium`, `high`, `xhigh`) globally, per REST API call, or via `yukdiconfo_generate()`, with multi-part thought separation and `thoughtsTokenCount` tracking.
 * **Pure Non-Intrusive Companion Architecture**: Zero option hijacking, zero prompt manipulation, and 100% raw payload pass-through for multi-turn chats and system instructions.
 * **WordPress Core AI Client & Connectors Integration**: Built-in support for WordPress Core AI Client (`wp_ai_providers`, `wp_ai_client_generate`) to register Google Gemini as an active provider for core and third-party plugins.
-* **Dynamic Model Switcher & Live Fetcher**: Select active primary models or pull the latest models directly from Google AI Studio API with a single click.
-* **Dual-Layer Auto-Failover Engine**: Protects against 503/429/500/timeout errors by pairing multi-key rotation pools with official Google Gemini fallback model hierarchies.
-* **Circuit Breaker Transient Cooldown**: Prevents repeated request stalls by placing capacity-constrained models (503) on temporary transient cooldowns.
-* **API Key Rotation Pool**: Automatically rotates through secondary Google AI Studio API keys when rate limit 429 errors occur.
-* **Official Model Support**: Native support for Gemini 3.7 Flash, Gemini 2.5 Flash, Gemini 2.5 Pro, Gemini 2.0 Flash, Gemini 1.5 Flash, Gemini 1.5 Pro, Gemini 2.0 Flash-Lite, and custom fine-tuned model IDs.
-* **Enterprise Security & Key Fallbacks**: Secure API key storage using OpenSSL AES-256-CBC encryption, with support for `wp-config.php` constants (`YUKDICONFO_API_KEY`, `GOOGLE_API_KEY`) and passive WordPress Connectors key resolution.
-* **Universal Network Interceptor**: Intercepts outgoing Google AI API generation calls made by third-party plugins without interfering with API key saving or GET validation calls.
-* **Developer & REST API**: Global function `yukdiconfo_generate()`, filter hooks, and REST API endpoint (`/wp-json/yukdiconfo/v1/generate`).
-* **Telemetry & Request Audit Logs**: Monitor performant request metrics, local site timestamps, status codes, latency, token usage, and filterable audit logs.
+* **Smart Error Classification & Dual-Layer Auto-Failover**: Intelligently distinguishes `400` (fail fast), `401/403` (instant API key rotation), `404` (instant retired-model failover), `429` (key pool rotation then model fallback), and `503/500/timeout` (circuit breaker + backoff retry).
+* **Circuit Breaker Cooldown & One-Click Reset**: Prevents repeated request stalls by placing capacity-constrained models (503) on temporary transient cooldowns, with live visibility and manual reset from the dashboard.
+* **Enterprise Security**: Authenticated **AES-256-GCM** encryption (with AES-256-CBC+HMAC fallback), header-based authentication (`x-goog-api-key` — never exposing keys in URL query strings), and `wp-config.php` constants (`YUKDICONFO_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`).
+* **Developer & REST API**: Global function `yukdiconfo_generate()`, Structured Output (`response_mime_type` / `response_schema`), Tools/Grounding support, filter hooks, and REST API namespace (`/wp-json/yukdiconfo/v1/generate`, `/models`, `/status`).
+* **Enterprise Telemetry & GDPR Privacy Controls**: Track request metrics, latency, prompt/thoughts/output token breakdown, expandable failover trails, and optional zero-content-retention logging.
 
 == External Services ==
 
@@ -36,7 +34,7 @@ This plugin relies on third-party external services to process artificial intell
 
 * **Service Name**: Google AI Studio & Gemini API (provided by Google LLC)
 * **What the Service Does**: Used for fetching available Google Gemini AI models, testing API key credential connectivity, and processing artificial intelligence (AI) text generation requests.
-* **Data Transmitted**: API Key credentials provided by the website admin, user-provided text prompts, system instructions, and selected model generation parameters (e.g. temperature, top_p, max_tokens).
+* **Data Transmitted**: API Key credentials provided by the website admin (sent via `x-goog-api-key` HTTP header), user-provided text prompts, system instructions, and selected model generation parameters (e.g. temperature, top_p, max_tokens, thinking_level).
 * **When Data is Transmitted**: Data is transmitted to Google AI servers ONLY when an admin, user, or active WordPress plugin explicitly triggers an AI text generation request, performs an API key connectivity test, or clicks the button to fetch available Gemini models.
 * **Terms of Service**: https://ai.google.dev/terms and https://policies.google.com/terms
 * **Privacy Policy**: https://policies.google.com/privacy
@@ -46,23 +44,38 @@ This plugin relies on third-party external services to process artificial intell
 1. Upload the `yukdigitalz-connector-for-google-ai` plugin folder to the `/wp-content/plugins/` directory, or install via the WordPress Plugins menu.
 2. Activate the plugin through the 'Plugins' menu in WordPress.
 3. Open the **YukDigitalz Connector AI** menu in the admin sidebar.
-4. Enter your Gemini API Key under the **Gemini API & Models** tab (or define `YUKDICONFO_API_KEY` in `wp-config.php`, or use the official Connectors plugin).
-5. Select your Primary Model and configure Fallback Models under the **Auto-Failover & Cooldown** tab.
+4. Enter your Gemini API Key under the **Gemini API & Models** tab (or define `YUKDICONFO_API_KEY` / `GEMINI_API_KEY` in `wp-config.php`, or use the official Connectors plugin).
+5. Select your Primary Model (e.g. `gemini-4-hydrogen`), configure Thinking Level and Generation Defaults, and arrange Fallback Models under **Auto-Failover & Cooldown**.
 
 == Frequently Asked Questions ==
 
 = How does this connector plugin interact with WordPress Connectors and BYOK plugins? =
-It operates as a pure companion connector. It never overwrites database options of other plugins or modifies prompt contents. It only swaps model IDs on outgoing cURL calls and handles failover retries seamlessly.
+It operates as a pure companion connector. It never overwrites database options of other plugins or modifies prompt contents. It only intercepts outgoing Gemini `generateContent` calls when enabled and handles failover retries seamlessly.
 
 = How do I use YukDigitalz Connector for Google AI in my theme or another plugin? =
-Simply call the global function `yukdiconfo_generate( 'Your prompt here' )`. The engine will automatically manage model selection and failover.
+Simply call the global function `yukdiconfo_generate( 'Your prompt here', array( 'thinking_level' => 'medium' ) )`. The engine will automatically manage model selection, thinking configuration, and failover.
 
 = Is it safe to store API Keys in the database? =
-Yes, highly secure. All API keys are encrypted using AES-256 standards with WordPress unique salt keys. You can also define them in `wp-config.php` for enterprise-grade security.
+Yes. All API keys are encrypted using authenticated **OpenSSL AES-256-GCM** encryption tied to your WordPress salt keys, and transmitted via the `x-goog-api-key` HTTP header. You can also define keys in `wp-config.php` for enterprise-grade immutability.
+
+= What happens to retired Gemini 1.5 or Gemini 2.0 models when upgrading to 2.0.0? =
+Version 2.0.0 includes an automatic migration routine that safely maps shut-down or superseded model IDs (`gemini-1.5-*`, `gemini-2.0-*`, `gemini-2.5-*`, `gemini-3.7-flash`) to their active Gemini 4 / Gemini 3 equivalents so your site never experiences 404 outages.
+
+== Upgrade Notice ==
+
+= 2.0.0 =
+Major Enterprise Architecture Upgrade: Native Gemini 4 & Gemini 3 model catalog, Thinking Levels (`thinkingConfig`), AES-256-GCM encryption, `x-goog-api-key` header auth, smart error classification, and critical AJAX bug fixes. Retired Gemini 1.5/2.0 models are automatically migrated.
 
 == Changelog ==
+
+= 2.0.0 =
+* **Architecture & AI Models**: Added native support for the official **Gemini 4** lineup (`gemini-4-hydrogen`, `gemini-4-argon`, `gemini-4-neon`, `gemini-4-carbon`) and active **Gemini 3** models (`gemini-3.8-flash`, `gemini-3.5-flash-lite`), removing shut-down Gemini 1.5 and 2.0 defaults with automatic upgrade migration.
+* **Thinking Levels & Reasoning Parser**: Added full `thinkingConfig.thinkingLevel` (`default`, `low`, `medium`, `high`, `xhigh`) support, multi-part response parsing that separates internal thought parts from final text, and `thoughts_tokens` telemetry tracking.
+* **Developer & REST API**: Standardized REST namespace to `yukdiconfo/v1` for strict WordPress.org compliance; added `thinking_level`, `top_p`, `response_mime_type`, `response_schema`, and `tools` support.
+* **Security Hardening**: Upgraded API key encryption to authenticated **AES-256-GCM** (with backward-compatible decryption for v1.0.0 keys), migrated API requests from `?key=` query strings to `x-goog-api-key` headers, removed encrypted key payloads from AJAX responses, and removed uncached `wp_options` wildcard scans.
+* **Critical Fixes**: Fixed fatal errors in `ajax_test_key()` and `ajax_fetch_models()`, fixed boolean toggle persistence for Third-Party Interceptor and Circuit Breaker, fixed duplicate passive telemetry logging, and fixed hardcoded 8-second timeout on intercepted requests.
+* **Admin UX & Observability**: Added Generation Defaults & Thinking Level panel, Retry/Backoff tuning controls, active Circuit Breaker Cooldown viewer with one-click reset, expandable Failover Trails in Telemetry Logs, and GDPR privacy toggle to disable prompt/response preview storage.
 
 = 1.0.0 =
 * Initial official release of YukDigitalz Connector for Google AI for WordPress.
 * Includes Intelligent 503/429 Auto-Failover, Multi-Key Rotation Pool, Circuit Breaker Transient Cooldown, Dynamic Model Fetcher, Pure Non-Intrusive Network Interceptor, Raw Payload Pass-Through, and Telemetry Audit Logs.
-

@@ -61,7 +61,7 @@ class Admin_Menu {
 			'manage_options',
 			'yukdiconfo',
 			array( $this, 'render_admin_page' ),
-			'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>' ),
+			'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>' ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 			30
 		);
 	}
@@ -69,7 +69,7 @@ class Admin_Menu {
 	/**
 	 * Enqueue Admin CSS and JS assets.
 	 *
-	 * @param string $hook
+	 * @param string $hook Current admin page hook suffix.
 	 */
 	public function enqueue_assets( $hook ) {
 		if ( $hook !== $this->hook_suffix ) {
@@ -79,8 +79,7 @@ class Admin_Menu {
 		$plugin_url = YUKDICONFO_PLUGIN_URL;
 		$version    = YUKDICONFO_VERSION;
 
-
-		// CSS
+		// CSS.
 		wp_enqueue_style(
 			'yukdiconfo-admin-style',
 			$plugin_url . 'assets/css/admin-style.css',
@@ -88,7 +87,7 @@ class Admin_Menu {
 			$version
 		);
 
-		// JS
+		// JS.
 		wp_enqueue_script(
 			'yukdiconfo-admin-script',
 			$plugin_url . 'assets/js/admin-script.js',
@@ -96,10 +95,6 @@ class Admin_Menu {
 			$version,
 			true
 		);
-
-
-
-		$settings = Settings::get_instance();
 
 		// Localize script data.
 		wp_localize_script(
@@ -111,17 +106,18 @@ class Admin_Menu {
 				'restUrl'   => esc_url_raw( rest_url( 'yukdiconfo/v1/' ) ),
 				'restNonce' => wp_create_nonce( 'wp_rest' ),
 				'strings'   => array(
-					'saving'        => __( 'Saving settings...', 'yukdigitalz-connector-for-google-ai' ),
-					'saved'         => __( 'Settings saved successfully!', 'yukdigitalz-connector-for-google-ai' ),
-					'testing'       => __( 'Testing Google Gemini API connectivity...', 'yukdigitalz-connector-for-google-ai' ),
-					'fetching'      => __( 'Fetching latest models from Google AI Studio...', 'yukdigitalz-connector-for-google-ai' ),
-					'modelsFetched' => __( 'Models updated directly from Google AI Studio!', 'yukdigitalz-connector-for-google-ai' ),
-					'copied'        => __( 'Copied to clipboard!', 'yukdigitalz-connector-for-google-ai' ),
-					'confirmClear'  => __( 'Are you sure you want to clear all telemetry audit logs?', 'yukdigitalz-connector-for-google-ai' ),
+					'saving'                => __( 'Saving settings...', 'yukdigitalz-connector-for-google-ai' ),
+					'saved'                 => __( 'Settings saved successfully!', 'yukdigitalz-connector-for-google-ai' ),
+					'testing'               => __( 'Testing Google Gemini API connectivity...', 'yukdigitalz-connector-for-google-ai' ),
+					'fetching'              => __( 'Fetching latest models from Google AI Studio...', 'yukdigitalz-connector-for-google-ai' ),
+					'modelsFetched'         => __( 'Models updated directly from Google AI Studio!', 'yukdigitalz-connector-for-google-ai' ),
+					'copied'                => __( 'Copied to clipboard!', 'yukdigitalz-connector-for-google-ai' ),
+					'confirmClear'          => __( 'Are you sure you want to clear all telemetry audit logs?', 'yukdigitalz-connector-for-google-ai' ),
+					'confirmResetCooldowns' => __( 'Reset all active circuit breaker cooldowns now?', 'yukdigitalz-connector-for-google-ai' ),
+					'cooldownsReset'        => __( 'Circuit breaker cooldowns reset successfully!', 'yukdigitalz-connector-for-google-ai' ),
 				),
 			)
 		);
-
 	}
 
 	/**
@@ -129,12 +125,10 @@ class Admin_Menu {
 	 */
 	public function render_admin_page() {
 		if ( ! Security::verify_admin() ) {
-			wp_die( esc_html__( 'Anda tidak memiliki hak akses untuk membuka halaman ini.', 'yukdigitalz-connector-for-google-ai' ) );
+			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'yukdigitalz-connector-for-google-ai' ) );
 		}
 
 		$current_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-
-
 
 		$valid_tabs = array( 'overview', 'providers', 'failover', 'logs' );
 
@@ -172,6 +166,5 @@ class Admin_Menu {
 			</div>
 		</div>
 		<?php
-
 	}
 }
