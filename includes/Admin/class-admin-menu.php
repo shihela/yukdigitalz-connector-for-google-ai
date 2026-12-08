@@ -83,7 +83,7 @@ class Admin_Menu {
 		wp_enqueue_style(
 			'yukdiconfo-admin-style',
 			$plugin_url . 'assets/css/admin-style.css',
-			array(),
+			array( 'dashicons' ),
 			$version
 		);
 

@@ -2,9 +2,9 @@
 Contributors: shihela
 Tags: gemini, google ai, gemini 4, ai connector, failover
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,10 +63,20 @@ Version 2.0.0 includes an automatic migration routine that safely maps shut-down
 
 == Upgrade Notice ==
 
+= 2.0.1 =
+WordPress 7.2 compatibility release with explicit Dashicons enqueue dependency, modern jQuery 4-ready admin script initialization, mysql2date() log formatting, and WordPress.org Plugin Check (PCP) compliance improvements.
+
 = 2.0.0 =
 Major Enterprise Architecture Upgrade: Native Gemini 4 & Gemini 3 model catalog, Thinking Levels (`thinkingConfig`), AES-256-GCM encryption, `x-goog-api-key` header auth, smart error classification, and critical AJAX bug fixes. Retired Gemini 1.5/2.0 models are automatically migrated.
 
 == Changelog ==
+
+= 2.0.1 =
+* **WordPress 7.2 Compatibility**: Verified full compatibility with WordPress 7.2 and PHP 7.4–8.6; updated `Tested up to` to `7.2`.
+* **Admin UI Future-Proofing**: Added explicit `dashicons` stylesheet dependency for admin views alongside the inline SVG admin menu icon.
+* **JavaScript Modernization**: Updated admin script initialization to jQuery 4-ready `$(function () { ... })` shorthand for jQuery Migrate 3.6.0+ compatibility.
+* **Telemetry Log Formatting**: Replaced `date_i18n( ..., strtotime() )` with `mysql2date()` for accurate local site timestamp formatting in audit logs.
+* **WordPress.org Plugin Check (PCP) Compliance**: Removed duplicate `Tested up to` header from the main plugin PHP file and documented the dedicated Gemini API provider constant cleanly.
 
 = 2.0.0 =
 * **Architecture & AI Models**: Added native support for the official **Gemini 4** lineup (`gemini-4-hydrogen`, `gemini-4-argon`, `gemini-4-neon`, `gemini-4-carbon`) and active **Gemini 3** models (`gemini-3.8-flash`, `gemini-3.5-flash-lite`), removing shut-down Gemini 1.5 and 2.0 defaults with automatic upgrade migration.

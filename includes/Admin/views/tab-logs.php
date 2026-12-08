@@ -114,7 +114,7 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 							?>
 
 							<tr>
-								<td><code><?php echo esc_html( date_i18n( 'M j, H:i:s', strtotime( $yukdiconfo_row['timestamp'] ) ) ); ?></code></td>
+								<td><code><?php echo esc_html( mysql2date( 'M j, H:i:s', $yukdiconfo_row['timestamp'] ) ); ?></code></td>
 								<td><code><?php echo esc_html( $yukdiconfo_row['requested_model'] ); ?></code></td>
 								<td>
 									<strong><code><?php echo esc_html( $yukdiconfo_row['resolved_model'] ); ?></code></strong>
