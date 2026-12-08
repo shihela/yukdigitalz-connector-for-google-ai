@@ -6,6 +6,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $yukdiconfo_settings        = \YukDigitalz\AIConnectorGoogle\Settings::get_instance();
 $yukdiconfo_gemini_key      = $yukdiconfo_settings->get_gemini_api_key();
+$yukdiconfo_key_source      = $yukdiconfo_settings->get_key_source();
+$yukdiconfo_is_external_key = in_array( $yukdiconfo_key_source, array( 'wp_connectors', 'wp-config.php', 'environment' ), true );
+$yukdiconfo_has_wp_connect  = class_exists( '\WordPress\AiClient\AiClient' );
 $yukdiconfo_backup_keys     = $yukdiconfo_settings->get( 'gemini_backup_keys', array() );
 $yukdiconfo_primary_model   = $yukdiconfo_settings->get( 'primary_model', \YukDigitalz\AIConnectorGoogle\Settings::DEFAULT_PRIMARY_MODEL );
 $yukdiconfo_custom_model_id = $yukdiconfo_settings->get( 'custom_model_id', '' );
@@ -57,21 +60,60 @@ foreach ( $yukdiconfo_all_models as $yukdiconfo_m_id => $yukdiconfo_m_info ) {
 						<div class="yuk-ai-provider-title">
 							<span class="dashicons dashicons-admin-network"></span>
 							<span><?php esc_html_e( 'Primary Gemini API Key', 'yukdigitalz-connector-for-google-ai' ); ?></span>
+							<?php if ( 'wp_connectors' === $yukdiconfo_key_source ) : ?>
+								<span class="yuk-ai-badge-secure"><?php esc_html_e( 'Managed via WordPress Connectors', 'yukdigitalz-connector-for-google-ai' ); ?></span>
+							<?php elseif ( 'wp-config.php' === $yukdiconfo_key_source ) : ?>
+								<span class="yuk-ai-badge-secure"><?php esc_html_e( 'Locked via wp-config.php', 'yukdigitalz-connector-for-google-ai' ); ?></span>
+							<?php elseif ( 'environment' === $yukdiconfo_key_source ) : ?>
+								<span class="yuk-ai-badge-secure"><?php esc_html_e( 'Managed via Environment Variable', 'yukdigitalz-connector-for-google-ai' ); ?></span>
+							<?php endif; ?>
 						</div>
-						<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="button button-link">
-							Google AI Studio <span class="dashicons dashicons-external"></span>
-						</a>
+						<div class="yuk-ai-input-with-button">
+							<?php if ( $yukdiconfo_has_wp_connect ) : ?>
+								<a href="<?php echo esc_url( admin_url( 'options-connectors.php' ) ); ?>" class="button button-secondary">
+									<span class="dashicons dashicons-admin-links" style="margin-top: 3px;"></span> <?php esc_html_e( 'Settings → Connectors', 'yukdigitalz-connector-for-google-ai' ); ?>
+								</a>
+							<?php endif; ?>
+							<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="button button-link">
+								Google AI Studio <span class="dashicons dashicons-external"></span>
+							</a>
+						</div>
 					</div>
 					<div class="yuk-ai-provider-box-body">
-						<div class="yuk-ai-input-with-button">
-							<input type="password" name="gemini_api_key" id="gemini_api_key" class="regular-text yuk-ai-secret-input yuk-ai-input-code" value="<?php echo esc_attr( $yukdiconfo_settings->get_masked_key() ); ?>" placeholder="AIzaSy..." autocomplete="off">
-							<button type="button" class="button yuk-ai-btn-toggle-mask" data-target="gemini_api_key" aria-label="<?php esc_attr_e( 'Toggle API Key Visibility', 'yukdigitalz-connector-for-google-ai' ); ?>">
-								<span class="dashicons dashicons-visibility"></span>
-							</button>
-							<button type="button" id="yuk-ai-btn-test-key" class="button button-secondary">
-								<span class="dashicons dashicons-update"></span> <?php esc_html_e( 'Test API Key', 'yukdigitalz-connector-for-google-ai' ); ?>
-							</button>
-						</div>
+						<?php if ( $yukdiconfo_is_external_key ) : ?>
+							<div class="yuk-ai-input-with-button">
+								<input type="text" id="gemini_api_key" class="regular-text yuk-ai-input-code" value="<?php echo esc_attr( $yukdiconfo_settings->get_masked_key() ); ?>" readonly="readonly" disabled="disabled">
+								<button type="button" id="yuk-ai-btn-test-key" class="button button-secondary">
+									<span class="dashicons dashicons-update"></span> <?php esc_html_e( 'Test API Key', 'yukdigitalz-connector-for-google-ai' ); ?>
+								</button>
+							</div>
+							<p class="description" style="margin-top: 8px;">
+								<?php
+								if ( 'wp_connectors' === $yukdiconfo_key_source ) {
+									esc_html_e( 'Your primary API key is actively managed by WordPress Connectors (Settings → Connectors). No need to re-enter it here — simply add Backup Keys below for 429 quota rotation.', 'yukdigitalz-connector-for-google-ai' );
+								} elseif ( 'wp-config.php' === $yukdiconfo_key_source ) {
+									esc_html_e( 'Your primary API key is defined as a constant in wp-config.php. You can still add Backup Keys below for multi-key failover rotation.', 'yukdigitalz-connector-for-google-ai' );
+								} else {
+									esc_html_e( 'Your primary API key is provided by a server environment variable. You can still add Backup Keys below for multi-key failover rotation.', 'yukdigitalz-connector-for-google-ai' );
+								}
+								?>
+							</p>
+						<?php else : ?>
+							<div class="yuk-ai-input-with-button">
+								<input type="password" name="gemini_api_key" id="gemini_api_key" class="regular-text yuk-ai-secret-input yuk-ai-input-code" value="<?php echo esc_attr( $yukdiconfo_settings->get_masked_key() ); ?>" placeholder="AIzaSy..." autocomplete="off">
+								<button type="button" class="button yuk-ai-btn-toggle-mask" data-target="gemini_api_key" aria-label="<?php esc_attr_e( 'Toggle API Key Visibility', 'yukdigitalz-connector-for-google-ai' ); ?>">
+									<span class="dashicons dashicons-visibility"></span>
+								</button>
+								<button type="button" id="yuk-ai-btn-test-key" class="button button-secondary">
+									<span class="dashicons dashicons-update"></span> <?php esc_html_e( 'Test API Key', 'yukdigitalz-connector-for-google-ai' ); ?>
+								</button>
+							</div>
+							<?php if ( $yukdiconfo_has_wp_connect ) : ?>
+								<p class="description" style="margin-top: 8px;">
+									<?php esc_html_e( 'Enter your Gemini API key here (encrypted with AES-256-GCM) or manage it centrally in Settings → Connectors.', 'yukdigitalz-connector-for-google-ai' ); ?>
+								</p>
+							<?php endif; ?>
+						<?php endif; ?>
 					</div>
 				</div>
 
@@ -196,7 +238,21 @@ foreach ( $yukdiconfo_all_models as $yukdiconfo_m_id => $yukdiconfo_m_info ) {
 			<!-- Custom Model ID Field -->
 			<div class="yuk-ai-form-group" style="margin-top: 25px;">
 				<label for="custom_model_id"><strong><?php esc_html_e( 'Custom / Fine-Tuned Model ID', 'yukdigitalz-connector-for-google-ai' ); ?></strong></label>
-				<input type="text" name="custom_model_id" id="custom_model_id" class="large-text yuk-ai-input-code" value="<?php echo esc_attr( $yukdiconfo_custom_model_id ); ?>" placeholder="e.g. tunedModels/my-custom-gemini-123">
+				<input type="text" name="custom_model_id" id="custom_model_id" class="large-text yuk-ai-input-code" value="<?php echo esc_attr( $yukdiconfo_custom_model_id ); ?>" placeholder="e.g. tunedModels/my-custom-gemini-123" autocomplete="off" data-lpignore="true" data-1p-ignore="true" spellcheck="false">
+				<?php if ( ! empty( $yukdiconfo_custom_model_id ) ) : ?>
+					<div class="yuk-ai-notice-inline yuk-ai-notice-warning" style="margin-top: 10px; margin-bottom: 6px;">
+						<span class="dashicons dashicons-warning"></span>
+						<div>
+							<?php
+							printf(
+								/* translators: %s: custom model ID */
+								esc_html__( 'Custom Model Override Active: %s is currently overriding your selected Primary Model above. Clear this field if you want to use the selected Primary Model.', 'yukdigitalz-connector-for-google-ai' ),
+								'<code>' . esc_html( $yukdiconfo_custom_model_id ) . '</code>'
+							);
+							?>
+						</div>
+					</div>
+				<?php endif; ?>
 				<p class="description"><?php esc_html_e( 'Optional: Enter a fine-tuned model ID or specific preview checkpoint from Google AI Studio to override the selected primary model.', 'yukdigitalz-connector-for-google-ai' ); ?></p>
 			</div>
 		</div>

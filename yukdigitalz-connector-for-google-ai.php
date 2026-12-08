@@ -3,7 +3,7 @@
  * Plugin Name:       YukDigitalz Connector for Google AI
  * Plugin URI:        https://yukdigitalz.com/yukdigitalz-connector-for-google-ai
  * Description:       Enterprise Google AI Studio & Gemini API connector for WordPress: Native Gemini 4 & Gemini 3 support with Thinking Levels, 503/429 auto-failover, multi-key rotation, circuit breaker cooldowns, and usage telemetry.
- * Version:           2.0.1
+ * Version:           2.2.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            shihela
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define Plugin Constants.
-define( 'YUKDICONFO_VERSION', '2.0.1' );
+define( 'YUKDICONFO_VERSION', '2.2.1' );
 define( 'YUKDICONFO_PLUGIN_FILE', __FILE__ );
 define( 'YUKDICONFO_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'YUKDICONFO_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -88,6 +88,9 @@ final class Yukdiconfo_Plugin {
 	 * Initialize WordPress hooks.
 	 */
 	private function init_hooks() {
+		// Initialize native WordPress 7.0+ Core AI Client & Connectors provider adapter.
+		\YukDigitalz\AIConnectorGoogle\AiClient\Ai_Client_Bootstrap::get_instance();
+
 		// Initialize Compatibility Bridge for 3rd party AI plugins calling Google API.
 		\YukDigitalz\AIConnectorGoogle\Engine\Compatibility_Bridge::get_instance();
 

@@ -150,6 +150,11 @@ class Telemetry_Logger {
 			$params[] = sanitize_text_field( $filters['model'] );
 		}
 
+		if ( ! empty( $filters['source'] ) ) {
+			$where   .= ' AND client_source = %s';
+			$params[] = sanitize_text_field( $filters['source'] );
+		}
+
 		$params[] = intval( $limit );
 		$params[] = intval( $offset );
 
@@ -199,6 +204,11 @@ class Telemetry_Logger {
 			$where   .= ' AND (requested_model = %s OR resolved_model = %s)';
 			$params[] = sanitize_text_field( $filters['model'] );
 			$params[] = sanitize_text_field( $filters['model'] );
+		}
+
+		if ( ! empty( $filters['source'] ) ) {
+			$where   .= ' AND client_source = %s';
+			$params[] = sanitize_text_field( $filters['source'] );
 		}
 
 		if ( ! empty( $params ) ) {
@@ -311,5 +321,202 @@ class Telemetry_Logger {
 				)
 			);
 		}
+	}
+
+	/**
+	 * Detect the originating plugin, theme, or component triggering a Gemini API call.
+	 *
+	 * Uses lightweight stack inspection (no arguments copied) to attribute API usage
+	 * to the exact WordPress plugin or theme for enterprise observability.
+	 *
+	 * @since 2.2.1
+	 *
+	 * @param string $channel Execution channel (e.g. 'wp_ai_client', 'third_party_intercepted', 'direct', 'rest_api').
+	 * @return string Structured source identifier (e.g. 'gitaz-ai|wp_ai_client' or 'live_playground').
+	 */
+	public static function detect_caller( $channel = 'direct' ) {
+		$channel = sanitize_text_field( (string) $channel );
+
+		// Preserve internal test/playground channels unchanged so stats filtering stays exact.
+		$internal_channels = array( 'live_playground', 'admin_key_test', 'admin_test', 'quick_test' );
+		if ( in_array( $channel, $internal_channels, true ) ) {
+			return $channel;
+		}
+
+		// Already enriched with caller|channel format.
+		if ( strpos( $channel, '|' ) !== false ) {
+			return substr( $channel, 0, 100 );
+		}
+
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- Lightweight arg-free stack inspection for plugin caller attribution in telemetry logs.
+		$trace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 30 );
+
+		$own_dir     = defined( 'YUKDICONFO_PLUGIN_DIR' ) ? wp_normalize_path( YUKDICONFO_PLUGIN_DIR ) : '';
+		$plugins_dir = defined( 'WP_PLUGIN_DIR' ) ? trailingslashit( wp_normalize_path( WP_PLUGIN_DIR ) ) : '';
+		$mu_dir      = defined( 'WPMU_PLUGIN_DIR' ) ? trailingslashit( wp_normalize_path( WPMU_PLUGIN_DIR ) ) : '';
+		$themes_dir  = function_exists( 'get_theme_root' ) ? trailingslashit( wp_normalize_path( get_theme_root() ) ) : '';
+
+		$detected_caller = '';
+
+		foreach ( $trace as $frame ) {
+			if ( empty( $frame['file'] ) || ! is_string( $frame['file'] ) ) {
+				continue;
+			}
+
+			$file = wp_normalize_path( $frame['file'] );
+
+			// Skip frames inside this plugin.
+			if ( ! empty( $own_dir ) && strpos( $file, $own_dir ) === 0 ) {
+				continue;
+			}
+
+			// Skip WordPress Core files.
+			if ( strpos( $file, '/wp-includes/' ) !== false || strpos( $file, '/wp-admin/' ) !== false ) {
+				continue;
+			}
+
+			// 1. Standard plugin inside wp-content/plugins/.
+			if ( ! empty( $plugins_dir ) && strpos( $file, $plugins_dir ) === 0 ) {
+				$rel  = substr( $file, strlen( $plugins_dir ) );
+				$slug = explode( '/', $rel )[0];
+				$slug = preg_replace( '/\.php$/', '', $slug );
+				if ( ! empty( $slug ) ) {
+					$detected_caller = sanitize_key( $slug );
+					break;
+				}
+			}
+
+			// 2. Must-use plugin inside wp-content/mu-plugins/.
+			if ( ! empty( $mu_dir ) && strpos( $file, $mu_dir ) === 0 ) {
+				$rel  = substr( $file, strlen( $mu_dir ) );
+				$slug = preg_replace( '/\.php$/', '', explode( '/', $rel )[0] );
+				if ( ! empty( $slug ) ) {
+					$detected_caller = 'mu:' . sanitize_key( $slug );
+					break;
+				}
+			}
+
+			// 3. Theme inside wp-content/themes/.
+			if ( ! empty( $themes_dir ) && strpos( $file, $themes_dir ) === 0 ) {
+				$rel  = substr( $file, strlen( $themes_dir ) );
+				$slug = explode( '/', $rel )[0];
+				if ( ! empty( $slug ) ) {
+					$detected_caller = 'theme:' . sanitize_key( $slug );
+					break;
+				}
+			}
+		}
+
+		if ( empty( $detected_caller ) ) {
+			return substr( $channel, 0, 100 );
+		}
+
+		return substr( $detected_caller . '|' . $channel, 0, 100 );
+	}
+
+	/**
+	 * Parse a stored client_source string into human-readable caller name and channel label.
+	 *
+	 * @since 2.2.1
+	 *
+	 * @param string $raw_source Raw client_source column value.
+	 * @return array{caller: string, channel: string, raw: string}
+	 */
+	public static function parse_source_display( $raw_source ) {
+		$raw_source = (string) $raw_source;
+
+		$channel_labels = array(
+			'wp_ai_client'            => 'WP AI Client',
+			'wp_ai_client_image'      => 'WP AI Client (Image)',
+			'wp_ai_client_embedding'  => 'WP AI Client (Embed)',
+			'wp_ai_client_tts'        => 'WP AI Client (TTS)',
+			'third_party_intercepted' => 'Intercepted',
+			'passive_network_monitor' => 'Passive Monitor',
+			'passive_monitor'         => 'Passive Monitor',
+			'rest_api'                => 'REST API',
+			'live_playground'         => 'Live Playground',
+			'admin_key_test'          => 'Key Test',
+			'direct'                  => 'Direct API',
+			'wordpress'               => 'WordPress',
+		);
+
+		if ( strpos( $raw_source, '|' ) !== false ) {
+			list( $caller_slug, $channel_key ) = explode( '|', $raw_source, 2 );
+			$caller_label                      = self::format_caller_label( $caller_slug );
+			$channel_label                     = isset( $channel_labels[ $channel_key ] ) ? $channel_labels[ $channel_key ] : $channel_key;
+
+			return array(
+				'caller'  => $caller_label,
+				'channel' => $channel_label,
+				'raw'     => $raw_source,
+			);
+		}
+
+		$fallback_label = isset( $channel_labels[ $raw_source ] ) ? $channel_labels[ $raw_source ] : $raw_source;
+		return array(
+			'caller'  => $fallback_label,
+			'channel' => '',
+			'raw'     => $raw_source,
+		);
+	}
+
+	/**
+	 * Convert a caller slug (plugin/theme/mu-plugin) into a readable display name.
+	 *
+	 * @param string $slug Caller slug.
+	 * @return string
+	 */
+	private static function format_caller_label( $slug ) {
+		static $plugin_names = null;
+
+		if ( strpos( $slug, 'theme:' ) === 0 ) {
+			$theme_slug = substr( $slug, 6 );
+			return 'Theme: ' . ucwords( str_replace( array( '-', '_' ), ' ', $theme_slug ) );
+		}
+
+		if ( strpos( $slug, 'mu:' ) === 0 ) {
+			$mu_slug = substr( $slug, 3 );
+			return 'MU: ' . ucwords( str_replace( array( '-', '_' ), ' ', $mu_slug ) );
+		}
+
+		// Resolve real plugin Name from WordPress plugin registry once per request.
+		if ( null === $plugin_names ) {
+			$plugin_names = array();
+			if ( ! function_exists( 'get_plugins' ) && file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			}
+			if ( function_exists( 'get_plugins' ) ) {
+				foreach ( get_plugins() as $plugin_file => $plugin_data ) {
+					$dir_slug = explode( '/', $plugin_file )[0];
+					$dir_slug = sanitize_key( preg_replace( '/\.php$/', '', $dir_slug ) );
+					if ( ! empty( $dir_slug ) && ! empty( $plugin_data['Name'] ) ) {
+						$plugin_names[ $dir_slug ] = $plugin_data['Name'];
+					}
+				}
+			}
+		}
+
+		if ( isset( $plugin_names[ $slug ] ) ) {
+			return $plugin_names[ $slug ];
+		}
+
+		return ucwords( str_replace( array( '-', '_' ), ' ', $slug ) );
+	}
+
+	/**
+	 * Get distinct client_source values recorded in telemetry logs for filter dropdown.
+	 *
+	 * @since 2.2.1
+	 *
+	 * @return array<int, string>
+	 */
+	public static function get_distinct_sources() {
+		global $wpdb;
+		$table_name = self::get_table_name();
+
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$results = $wpdb->get_col( "SELECT DISTINCT client_source FROM {$table_name} WHERE client_source != '' ORDER BY client_source ASC LIMIT 100" );
+
+		return is_array( $results ) ? $results : array();
 	}
 }

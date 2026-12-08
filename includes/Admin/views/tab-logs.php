@@ -17,6 +17,7 @@ if ( isset( $_GET['log_filter_nonce'] ) ) {
 
 $yukdiconfo_status_filter = isset( $_GET['log_status'] ) ? sanitize_key( wp_unslash( $_GET['log_status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $yukdiconfo_model_filter  = isset( $_GET['log_model'] ) ? sanitize_text_field( wp_unslash( $_GET['log_model'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$yukdiconfo_source_filter = isset( $_GET['log_source'] ) ? sanitize_text_field( wp_unslash( $_GET['log_source'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $yukdiconfo_paged         = max( 1, isset( $_GET['paged'] ) ? intval( wp_unslash( $_GET['paged'] ) ) : 1 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 $yukdiconfo_per_page = 20;
@@ -29,11 +30,15 @@ if ( ! empty( $yukdiconfo_status_filter ) ) {
 if ( ! empty( $yukdiconfo_model_filter ) ) {
 	$yukdiconfo_filters['model'] = $yukdiconfo_model_filter;
 }
+if ( ! empty( $yukdiconfo_source_filter ) ) {
+	$yukdiconfo_filters['source'] = $yukdiconfo_source_filter;
+}
 
-$yukdiconfo_total_logs  = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::get_logs_count( $yukdiconfo_filters );
-$yukdiconfo_total_pages = ceil( $yukdiconfo_total_logs / $yukdiconfo_per_page );
-$yukdiconfo_logs        = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::get_logs( $yukdiconfo_per_page, $yukdiconfo_offset, $yukdiconfo_filters );
-$yukdiconfo_all_models  = yukdiconfo_get_all_models();
+$yukdiconfo_total_logs       = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::get_logs_count( $yukdiconfo_filters );
+$yukdiconfo_total_pages      = ceil( $yukdiconfo_total_logs / $yukdiconfo_per_page );
+$yukdiconfo_logs             = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::get_logs( $yukdiconfo_per_page, $yukdiconfo_offset, $yukdiconfo_filters );
+$yukdiconfo_all_models       = yukdiconfo_get_all_models();
+$yukdiconfo_distinct_sources = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::get_distinct_sources();
 ?>
 
 <div class="yuk-ai-card">
@@ -74,8 +79,24 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 				</select>
 			</div>
 
+			<div class="yuk-ai-filter-group">
+				<label for="filter-source"><strong><?php esc_html_e( 'Source:', 'yukdigitalz-connector-for-google-ai' ); ?></strong></label>
+				<select name="log_source" id="filter-source">
+					<option value=""><?php esc_html_e( 'All Sources', 'yukdigitalz-connector-for-google-ai' ); ?></option>
+					<?php foreach ( $yukdiconfo_distinct_sources as $yukdiconfo_src_raw ) : ?>
+						<?php
+						$yukdiconfo_src_parsed = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::parse_source_display( $yukdiconfo_src_raw );
+						$yukdiconfo_src_option = ! empty( $yukdiconfo_src_parsed['channel'] )
+							? $yukdiconfo_src_parsed['caller'] . ' (' . $yukdiconfo_src_parsed['channel'] . ')'
+							: $yukdiconfo_src_parsed['caller'];
+						?>
+						<option value="<?php echo esc_attr( $yukdiconfo_src_raw ); ?>" <?php selected( $yukdiconfo_source_filter, $yukdiconfo_src_raw ); ?>><?php echo esc_html( $yukdiconfo_src_option ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</div>
+
 			<button type="submit" class="button button-secondary"><?php esc_html_e( 'Filter Logs', 'yukdigitalz-connector-for-google-ai' ); ?></button>
-			<?php if ( ! empty( $yukdiconfo_status_filter ) || ! empty( $yukdiconfo_model_filter ) ) : ?>
+			<?php if ( ! empty( $yukdiconfo_status_filter ) || ! empty( $yukdiconfo_model_filter ) || ! empty( $yukdiconfo_source_filter ) ) : ?>
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=yukdiconfo&tab=logs' ) ); ?>" class="button button-link"><?php esc_html_e( 'Reset Filter', 'yukdigitalz-connector-for-google-ai' ); ?></a>
 			<?php endif; ?>
 		</form>
@@ -98,7 +119,7 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 							<th scope="col" style="width: 100px;"><?php esc_html_e( 'Failover', 'yukdigitalz-connector-for-google-ai' ); ?></th>
 							<th scope="col" style="width: 90px;"><?php esc_html_e( 'Latency', 'yukdigitalz-connector-for-google-ai' ); ?></th>
 							<th scope="col" style="width: 135px;"><?php esc_html_e( 'Tokens (In/Think/Out)', 'yukdigitalz-connector-for-google-ai' ); ?></th>
-							<th scope="col" style="width: 120px;"><?php esc_html_e( 'Source', 'yukdigitalz-connector-for-google-ai' ); ?></th>
+							<th scope="col" style="width: 165px;"><?php esc_html_e( 'Caller / Source', 'yukdigitalz-connector-for-google-ai' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -142,7 +163,15 @@ $yukdiconfo_all_models  = yukdiconfo_get_all_models();
 										<div class="yuk-ai-token-sub"><?php echo esc_html( sprintf( '%d / %d / %d', $yukdiconfo_prompt_tok, $yukdiconfo_thought_tok, $yukdiconfo_response_tok ) ); ?></div>
 									<?php endif; ?>
 								</td>
-								<td><code><?php echo esc_html( $yukdiconfo_row['client_source'] ); ?></code></td>
+								<td>
+									<?php $yukdiconfo_src_info = \YukDigitalz\AIConnectorGoogle\Telemetry_Logger::parse_source_display( $yukdiconfo_row['client_source'] ); ?>
+									<div class="yuk-ai-source-cell">
+										<strong class="yuk-ai-source-caller"><?php echo esc_html( $yukdiconfo_src_info['caller'] ); ?></strong>
+										<?php if ( ! empty( $yukdiconfo_src_info['channel'] ) ) : ?>
+											<span class="yuk-ai-source-channel"><?php echo esc_html( $yukdiconfo_src_info['channel'] ); ?></span>
+										<?php endif; ?>
+									</div>
+								</td>
 							</tr>
 							<?php if ( ! empty( $yukdiconfo_row['error_message'] ) || ( ! empty( $yukdiconfo_row['is_failover'] ) && ! empty( $yukdiconfo_trail ) ) ) : ?>
 								<tr class="yuk-ai-error-detail-row">

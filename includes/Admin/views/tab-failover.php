@@ -71,6 +71,17 @@ $yukdiconfo_active_cooldowns  = \YukDigitalz\AIConnectorGoogle\Settings::get_act
 					</div>
 					<p><?php esc_html_e( 'Place overloaded models (503) on transient cooldown to skip stalled endpoints instantly.', 'yukdigitalz-connector-for-google-ai' ); ?></p>
 				</div>
+
+				<div class="yuk-ai-checkbox-item">
+					<div style="display: flex; justify-content: space-between; align-items: center;">
+						<strong><?php esc_html_e( 'Register as Universal WP 7.0+ AI Client Provider', 'yukdigitalz-connector-for-google-ai' ); ?></strong>
+						<label class="yuk-ai-switch">
+							<input type="checkbox" name="enable_wp_ai_client_provider" value="1" <?php checked( (bool) $yukdiconfo_settings->get( 'enable_wp_ai_client_provider', true ) ); ?>>
+							<span class="yuk-ai-slider"></span>
+						</label>
+					</div>
+					<p><?php esc_html_e( 'Register natively with WordPress Core AI Client & Settings > Connectors so any plugin calling wp_ai_client_prompt() uses this failover engine.', 'yukdigitalz-connector-for-google-ai' ); ?></p>
+				</div>
 			</div>
 
 			<!-- Error Triggers -->

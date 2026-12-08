@@ -1,5 +1,5 @@
 /**
- * YukDigitalz Connector for Google AI Admin Scripts (v2.0.1)
+ * YukDigitalz Connector for Google AI Admin Scripts (v2.2.1)
  * Interactive AJAX controls, password mask toggler, dynamic Gemini model fetcher,
  * sortable fallbacks, circuit breaker cooldown reset, thinking level playground,
  * XSS-safe DOM rendering, & key rotation handlers.

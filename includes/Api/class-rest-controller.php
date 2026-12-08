@@ -263,9 +263,10 @@ class Rest_Controller extends WP_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function handle_get_status( $request ) {
-		$stats     = Telemetry_Logger::get_stats();
-		$settings  = Settings::get_instance();
-		$cooldowns = Settings::get_active_cooldowns();
+		$stats           = Telemetry_Logger::get_stats();
+		$settings        = Settings::get_instance();
+		$cooldowns       = Settings::get_active_cooldowns();
+		$ai_client_state = \YukDigitalz\AIConnectorGoogle\AiClient\Ai_Client_Bootstrap::get_instance()->get_registration_status();
 
 		return new WP_REST_Response(
 			array(
@@ -276,6 +277,7 @@ class Rest_Controller extends WP_REST_Controller {
 				'has_key'          => ! empty( $settings->get_gemini_api_key() ),
 				'key_source'       => $settings->get_key_source(),
 				'active_cooldowns' => count( $cooldowns ),
+				'wp_ai_client'     => $ai_client_state,
 				'stats'            => $stats,
 			),
 			200

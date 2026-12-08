@@ -4,7 +4,7 @@ Tags: gemini, google ai, gemini 4, ai connector, failover
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.1
+Stable tag: 2.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,15 @@ Version 2.0.0 includes an automatic migration routine that safely maps shut-down
 
 == Upgrade Notice ==
 
+= 2.2.1 =
+Adds automatic Caller / Plugin Attribution & Source filtering in Telemetry Logs so you can see exactly which plugin or theme calls Gemini, plus anti-autofill protection for Custom Model ID.
+
+= 2.2.0 =
+Full feature parity with AI Provider for Google! Adds native WordPress AI Client support for Image Generation (Imagen & Gemini Multimodal), Text-to-Speech (WAV), and Embeddings — all with multi-key rotation & telemetry.
+
+= 2.1.0 =
+Universal WordPress 7.0-7.2+ AI Client & Connectors Provider! Registers natively with WordPress Core AI Client so any plugin using wp_ai_client_prompt() gets Gemini 4/3 failover, key rotation, and telemetry.
+
 = 2.0.1 =
 WordPress 7.2 compatibility release with explicit Dashicons enqueue dependency, modern jQuery 4-ready admin script initialization, mysql2date() log formatting, and WordPress.org Plugin Check (PCP) compliance improvements.
 
@@ -70,6 +79,25 @@ WordPress 7.2 compatibility release with explicit Dashicons enqueue dependency, 
 Major Enterprise Architecture Upgrade: Native Gemini 4 & Gemini 3 model catalog, Thinking Levels (`thinkingConfig`), AES-256-GCM encryption, `x-goog-api-key` header auth, smart error classification, and critical AJAX bug fixes. Retired Gemini 1.5/2.0 models are automatically migrated.
 
 == Changelog ==
+
+= 2.2.1 =
+* **Automatic Caller / Plugin Attribution**: Added lightweight stack-based caller detection (`Telemetry_Logger::detect_caller()`) that identifies the exact WordPress plugin or theme triggering each Gemini API request (across WP AI Client, Third-Party Interceptor, Direct API, Image, Embedding, and TTS).
+* **Telemetry & Logs Source Filtering**: Upgraded the Telemetry Logs table to show human-readable plugin/theme caller names with execution channel badges, plus a new **Filter by Source** dropdown.
+* **Anti-Autofill Protection for Custom Model ID**: Added `autocomplete="off"` and password-manager ignore attributes on the Custom / Fine-Tuned Model ID input, along with a clear active-override warning banner to prevent browser username autofill from overriding the primary model.
+
+= 2.2.0 =
+* **Full Multi-Modality Feature Parity (WordPress 7.0+ AI Client)**:
+  * **Image Generation**: Added `Failover_Image_Model` (Imagen `:predict` endpoint) and `Failover_Text_And_Image_Model` (multimodal Gemini image output / Nano Banana) with aspect ratio & orientation support, multi-key rotation, and telemetry (`wp_ai_client_image`).
+  * **Embedding Generation**: Added `Failover_Embedding_Model` (`:batchEmbedContents`) with automatic 100-item batch chunking, text & multimodal embeddings (`gemini-embedding-2*`), custom dimensions, multi-key rotation, and telemetry (`wp_ai_client_embedding`).
+  * **Text-to-Speech (TTS)**: Added `Failover_Tts_Model` for Gemini TTS models (`*-tts`) with prebuilt voice selection, automatic PCM-to-WAV RIFF wrapping, multi-key rotation, and telemetry (`wp_ai_client_tts`).
+* **Smart Adaptive Primary Key UI**: Automatically detects when the primary API key is managed by WordPress Connectors (`Settings → Connectors`), `wp-config.php`, or environment variables, displaying clear status badges and read-only protection while keeping Backup Keys editable for quota rotation.
+
+= 2.1.0 =
+* **Universal WordPress 7.0+ Core AI Client Provider**: Implemented native `WordPress\AiClient\AiClient` provider adapter (`Yukdiconfo_Google_Provider`, `Model_Metadata_Directory`, `Failover_Text_Model`, `Google_Request_Auth`) that registers automatically with `AiClient::defaultRegistry()` and appears in **Settings > Connectors**.
+* **Zero-Conflict Dual-Mode Registration**: Automatically claims the official `google` provider slot when `ai-provider-for-google` is not active (making all plugins calling `wp_ai_client_prompt()` use our failover engine out of the box), or registers safely as `yukdigitalz-google` alongside `ai-provider-for-google`.
+* **Two-Way Connectors Keychain Sync**: Reads API keys stored in WordPress 7.0+ *Settings > Connectors* (`connectors_ai_google_api_key`) and injects plugin-configured keys into the Core AI Client registry automatically.
+* **Full AI Client Spec Support**: Supports multi-turn chat history, multimodal inputs, Structured JSON Output (`outputSchema`), Function Calling / Abilities API (`parametersJsonSchema` + `thoughtSignature` preservation), Web Search Grounding, and `thoughtsTokenCount` reporting.
+* **Dashboard Visibility & Control**: Added WordPress Core AI Client registration status indicator in Overview & REST `/status`, plus an admin toggle under Auto-Failover & Cooldown.
 
 = 2.0.1 =
 * **WordPress 7.2 Compatibility**: Verified full compatibility with WordPress 7.2 and PHP 7.4–8.6; updated `Tested up to` to `7.2`.

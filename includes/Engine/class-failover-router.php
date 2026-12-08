@@ -280,7 +280,7 @@ class Failover_Router {
 			'error_message'     => is_wp_error( $last_error ) ? $last_error->get_error_message() : '',
 			'request_preview'   => is_string( $prompt ) ? $prompt : wp_json_encode( $prompt ),
 			'response_preview'  => $successful_result && isset( $successful_result['text'] ) ? $successful_result['text'] : '',
-			'client_source'     => isset( $custom_options['client_source'] ) ? sanitize_text_field( $custom_options['client_source'] ) : 'wordpress',
+			'client_source'     => Telemetry_Logger::detect_caller( isset( $custom_options['client_source'] ) ? sanitize_text_field( $custom_options['client_source'] ) : 'direct' ),
 		);
 
 		Telemetry_Logger::log( $log_entry );

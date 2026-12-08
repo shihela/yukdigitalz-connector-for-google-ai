@@ -12,6 +12,7 @@ $yukdiconfo_gemini_key      = $yukdiconfo_settings->get_gemini_api_key();
 $yukdiconfo_key_source      = $yukdiconfo_settings->get_key_source();
 $yukdiconfo_backup_keys     = $yukdiconfo_settings->get( 'gemini_backup_keys', array() );
 $yukdiconfo_thinking_levels = yukdiconfo_get_thinking_levels();
+$yukdiconfo_ai_client_state = \YukDigitalz\AIConnectorGoogle\AiClient\Ai_Client_Bootstrap::get_instance()->get_registration_status();
 
 $yukdiconfo_key_source_labels = array(
 	'wp-config.php' => __( 'Configured via wp-config.php constant (Enterprise Lock).', 'yukdigitalz-connector-for-google-ai' ),
@@ -146,6 +147,29 @@ $yukdiconfo_key_source_labels = array(
 								'<code>' . esc_html( $yukdiconfo_active_model ) . '</code>',
 								'<code>' . esc_html( strtoupper( $yukdiconfo_thinking_level ) ) . '</code>'
 							);
+							?>
+						</p>
+					</div>
+				</li>
+
+				<!-- Item 5: WordPress Core AI Client & Connectors Provider -->
+				<li>
+					<span class="yuk-ai-health-icon <?php echo esc_attr( ! empty( $yukdiconfo_ai_client_state['registered'] ) ? 'yuk-ai-health-ok' : 'yuk-ai-health-bad' ); ?>">
+						<span class="dashicons <?php echo esc_attr( ! empty( $yukdiconfo_ai_client_state['registered'] ) ? 'dashicons-yes' : 'dashicons-info' ); ?>"></span>
+					</span>
+					<div class="yuk-ai-health-content">
+						<strong><?php esc_html_e( 'WordPress Core AI Client & Connectors (WP 7.0+)', 'yukdigitalz-connector-for-google-ai' ); ?></strong>
+						<p>
+							<?php
+							if ( ! empty( $yukdiconfo_ai_client_state['registered'] ) && 'primary_google' === $yukdiconfo_ai_client_state['mode'] ) {
+								esc_html_e( 'Active as Universal Primary Google Provider (slot: google) for all plugins using wp_ai_client_prompt().', 'yukdigitalz-connector-for-google-ai' );
+							} elseif ( ! empty( $yukdiconfo_ai_client_state['registered'] ) && 'companion_slot' === $yukdiconfo_ai_client_state['mode'] ) {
+								esc_html_e( 'Active as Companion Provider (slot: yukdigitalz-google) alongside official AI Provider for Google.', 'yukdigitalz-connector-for-google-ai' );
+							} elseif ( 'disabled' === $yukdiconfo_ai_client_state['mode'] ) {
+								esc_html_e( 'Disabled in Auto-Failover settings. Enable to register as a universal WordPress AI Client provider.', 'yukdigitalz-connector-for-google-ai' );
+							} else {
+								esc_html_e( 'Standby: WordPress 7.0+ Core AI Client SDK not detected (running in WordPress 5.8–6.x compatibility mode).', 'yukdigitalz-connector-for-google-ai' );
+							}
 							?>
 						</p>
 					</div>

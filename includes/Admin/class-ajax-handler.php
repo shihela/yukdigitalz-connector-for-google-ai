@@ -154,6 +154,8 @@ class Ajax_Handler {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 			$updated['enable_third_party_interceptor'] = ! empty( $_POST['enable_third_party_interceptor'] );
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
+			$updated['enable_wp_ai_client_provider']   = ! empty( $_POST['enable_wp_ai_client_provider'] );
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 			$updated['enable_circuit_breaker']         = ! empty( $_POST['enable_circuit_breaker'] );
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified via check_ajax_referer.
 			$updated['enable_telemetry']               = ! empty( $_POST['enable_telemetry'] );

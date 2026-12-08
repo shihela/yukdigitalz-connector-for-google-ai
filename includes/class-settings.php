@@ -115,6 +115,7 @@ class Settings {
 			'failover_on_500'                => true,
 			'failover_on_timeout'            => true,
 			'enable_third_party_interceptor' => true,
+			'enable_wp_ai_client_provider'   => true,
 
 			// Circuit Breaker Transient Protection (Cooldown on 503).
 			'enable_circuit_breaker'         => true,
@@ -584,6 +585,8 @@ class Settings {
 		}
 
 		$possible_keys = array(
+			'connectors_ai_google_api_key',
+			'connectors_ai_yukdigitalz-google_api_key',
 			'connectors',
 			'options_connectors',
 			'connectors_options',

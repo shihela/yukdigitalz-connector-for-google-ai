@@ -162,7 +162,7 @@ class Compatibility_Bridge {
 				'prompt_tokens'   => 0,
 				'thoughts_tokens' => 0,
 				'response_tokens' => 0,
-				'client_source'   => 'passive_network_monitor',
+				'client_source'   => Telemetry_Logger::detect_caller( 'passive_monitor' ),
 			)
 		);
 	}
